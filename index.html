@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marriott Vacation Club NFC Access Control & Security</title>
+    <style>
+        :root {
+            --theme-primary: #8C1D40;
+            --theme-primary-hover: #6E1531;
+            --theme-dark: #1C1C1C;
+            --theme-accent: #B4975A;
+            --theme-bg: #F4F4F6;
+            --theme-scan-bg: #FDFBF7;
+            --card-bg: #FFFFFF;
+            --text-main: #222222;
+            --text-muted: #666666;
+            --success-green: #1E7E34;
+            --danger-red: #C82333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--theme-bg);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            transition: background-color 0.3s ease;
+        }
+
+        /* FULL-PAGE STARTUP LOCK SCREEN */
+        #startup-lock-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(145deg, var(--theme-dark) 0%, #111114 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .lock-card {
+            background-color: #FFFFFF;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 12px;
+            padding: 32px 24px;
+            text-align: center;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+            border-top: 5px solid var(--theme-primary);
+        }
+
+        .lock-logo-badge {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 14px auto;
+            background-color: var(--theme-dark);
+            border: 2px solid var(--theme-accent);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lock-card h1 {
+            font-size: 1.25rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--theme-dark);
+            margin-bottom: 4px;
+        }
+
+        .lock-card .lock-sub {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--theme-primary);
+            margin-bottom: 18px;
+        }
+
+        .lock-card p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+            line-height: 1.4;
+        }
+
+        .lock-pass-input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1.5px solid #CCCCCC;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: center;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+            outline: none;
+        }
+
+        .lock-pass-input:focus {
+            border-color: var(--theme-primary);
+        }
+
+        .lock-error-msg {
+            color: var(--danger-red);
+            font-size: 0.82rem;
+            font-weight: 600;
+            min-height: 20px;
+            margin-bottom: 10px;
+        }
+
+        header {
+            background-color: var(--theme-dark);
+            color: #FFFFFF;
+            padding: 16px 24px;
+            border-bottom: 4px solid var(--theme-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1.5px solid var(--theme-accent);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            transition: border-color 0.3s ease;
+        }
+
+        .brand-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .brand-subtitle {
+            font-size: 0.72rem;
+            color: var(--theme-accent);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-top: 3px;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .resort-select {
+            background-color: rgba(255, 255, 255, 0.12);
+            border: 1px solid var(--theme-accent);
+            color: #FFFFFF;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.3s ease, background-color 0.2s ease;
+        }
+
+        .resort-select:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .resort-select option {
+            background-color: #1C1C1C;
+            color: #FFFFFF;
+        }
+
+        .sound-toggle {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--theme-accent);
+            color: #FFFFFF;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s, border-color 0.3s ease;
+        }
+
+        .sound-toggle:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .tabs {
+            display: flex;
+            background-color: #FFFFFF;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px 8px;
+            border: none;
+            background: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            color: var(--theme-primary);
+            border-bottom: 3px solid var(--theme-primary);
+            background-color: #FAFAFA;
+        }
+
+        main {
+            flex: 1;
+            max-width: 600px;
+            width: 100%;
+            margin: 20px auto;
+            padding: 0 16px;
+        }
+
+        /* Auto-Save Status Bar */
+        .autosave-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #FFFFFF;
+            border: 1px solid #E5E5E8;
+            border-radius: 6px;
+            padding: 8px 14px;
+            margin-bottom: 14px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .autosave-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            color: var(--success-green);
+        }
+
+        .autosave-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--success-green);
+            display: inline-block;
+        }
+
+        .autosave-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Custom Non-Blocking Toast Message Box */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background-color: var(--theme-dark);
+            color: #FFFFFF;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--theme-accent);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+            font-size: 0.9rem;
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            border-left-color: var(--danger-red);
+        }
+
+        .toast.success {
+            border-left-color: var(--success-green);
+        }
+
+        .panel {
+            display: none;
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+            color: var(--theme-dark);
+        }
+
+        p.desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        /* PIN Lock Screen */
+        .pin-lock-box {
+            text-align: center;
+            padding: 28px 16px;
+            border: 1.5px solid #E5E5E8;
+            border-radius: 10px;
+            background-color: #FAFAFC;
+        }
+
+        .pin-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .pin-input {
+            width: 180px !important;
+            text-align: center;
+            font-size: 1.5rem !important;
+            letter-spacing: 8px;
+            font-weight: 700;
+            margin: 14px auto;
+            display: block;
+        }
+
+        .scan-box {
+            border: 2px dashed #CCCCCC;
+            border-radius: 12px;
+            padding: 36px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.25s ease;
+        }
+
+        .scan-box.scanning {
+            border-color: var(--theme-accent);
+            background-color: var(--theme-scan-bg);
+        }
+
+        .scan-box.valid {
+            border-color: var(--success-green);
+            background-color: #EBF7EE;
+        }
+
+        .scan-box.invalid {
+            border-color: var(--danger-red);
+            background-color: #FCEAEA;
+        }
+
+        .status-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .status-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .status-detail {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 13px;
+            background-color: var(--theme-primary);
+            color: #FFFFFF;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--theme-primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--theme-dark);
+        }
+
+        .btn-secondary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-outline {
+            background-color: #FFFFFF;
+            color: var(--theme-dark);
+            border: 1px solid #CCCCCC;
+        }
+
+        .btn-outline:hover {
+            background-color: #F0F0F0;
+        }
+
+        .quick-tap-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .chip-btn {
+            background-color: #F4F4F8;
+            border: 1px solid #D5D5DC;
+            color: var(--theme-dark);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chip-btn:hover {
+            border-color: var(--theme-primary);
+            background-color: #FFFFFF;
+        }
+
+        .chip-btn.deny-chip {
+            border-color: #E8C5C8;
+            color: var(--danger-red);
+            background-color: #FFF8F8;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--theme-dark);
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #CCCCCC;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .section-divider {
+            margin-top: 24px;
+            border-top: 1px solid #EEEEEE;
+            padding-top: 16px;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #F9F9FB;
+            border-left: 4px solid var(--theme-accent);
+            border-radius: 4px;
+            margin-bottom: 10px;
+            gap: 10px;
+            transition: border-color 0.3s ease;
+        }
+
+        .list-item.log-granted {
+            border-left-color: var(--success-green);
+        }
+
+        .list-item.log-denied {
+            border-left-color: var(--danger-red);
+        }
+
+        .item-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .item-info strong {
+            display: block;
+            font-size: 0.95rem;
+            color: var(--theme-dark);
+            word-break: break-word;
+        }
+
+        .item-info span {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: monospace;
+            margin-top: 2px;
+            word-break: break-all;
+        }
+
+        .delete-btn {
+            background: none;
+            border: 1px solid transparent;
+            color: var(--danger-red);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .delete-btn.confirming {
+            background-color: var(--danger-red);
+            color: #FFFFFF;
+        }
+
+        .alert-banner {
+            background-color: #FFF3CD;
+            color: #856404;
+            padding: 12px 14px;
+            border-radius: 6px;
+            border-left: 4px solid #D39E00;
+            font-size: 0.84rem;
+            margin-bottom: 16px;
+            display: none;
+            line-height: 1.45;
+        }
+
+        .alert-banner strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<div id="startup-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="lock-screen-title">
+    <div class="lock-card">
+        <div class="lock-logo-badge" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 50L18 14H25L32 35L39 14H46L54 50H46.5L41.5 26L34.5 46H29.5L22.5 26L17.5 50H10Z" fill="#FFFFFF"/>
+                <path d="M8 54H56" stroke="var(--theme-accent)" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="32" cy="9" r="2.5" fill="var(--theme-accent)"/>
+            </svg>
+        </div>
+        <h1 id="lock-screen-title">Marriott</h1>
+        <div id="lock-resort-label" class="lock-sub">Vacation Club &bull; Security Portal</div>
+        <p>Enter the terminal passcode to access the NFC verification scanner and credential registry.</p>
+        <input type="password" id="startup-passcode-input" class="lock-pass-input" placeholder="Enter Passcode" autocomplete="off" onkeydown="if(event.key==='Enter') unlockStartupScreen()">
+        <div id="startup-lock-error" class="lock-error-msg"></div>
+        <button class="btn" onclick="unlockStartupScreen()">Unlock Terminal</button>
+        <p style="font-size: 0.74rem; color: #888888; margin-top: 14px; margin-bottom: 0;">Default Passcode: <strong>marriott</strong></p>
+    </div>
+</div>
+
+<div id="app-shell" style="display: none; flex-direction: column; min-height: 100vh;">
+    <header>
+        <div class="brand-wrap">
+            <div class="brand-logo" aria-hidden="true">
+                <svg viewBox="0 0 64 64" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 50L18 14H25L32 35L39 14H46L54 50H46.5L41.5 26L34.5 46H29.5L22.5 26L17.5 50H10Z" fill="#FFFFFF"/>
+                    <path d="M8 54H56" stroke="var(--theme-accent)" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="32" cy="9" r="2.5" fill="var(--theme-accent)"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">Marriott</div>
+                <div id="resort-subtitle" class="brand-subtitle">Vacation Club &bull; Classic</div>
+            </div>
+        </div>
+        <div class="header-controls">
+            <select id="resort-selector" class="resort-select" aria-label="Select Marriott Vacation Club Resort" onchange="applyResortTheme(this.value)">
+                <option value="classic">Marriott Vacation Club (Classic)</option>
+                <option value="oceanwatch">OceanWatch at Grande Dunes</option>
+                <option value="koolina">Ko Olina Beach Club</option>
+                <option value="aruba">Aruba Ocean Club</option>
+                <option value="timberlodge">Grand Residence / Timber Lodge</option>
+                <option value="cypress">Cypress Harbour Orlando</option>
+            </select>
+            <button class="sound-toggle" onclick="downloadHTML()" title="Download standalone HTML file with embedded registry & logs">
+                <span>⬇️</span> <span>Save HTML</span>
+            </button>
+            <button id="sound-btn" class="sound-toggle" onclick="toggleSound()">
+                <span id="sound-icon">🔊</span> <span id="sound-label">Audio On</span>
+            </button>
+            <button class="sound-toggle" onclick="lockStartupScreen()" title="Lock full screen">
+                <span>🔒</span> <span>Lock App</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('scan', this)">Scan Mode</button>
+        <button id="tab-btn-reference" class="tab-btn" onclick="switchTab('reference', this)">🔒 Registry</button>
+        <button class="tab-btn" onclick="switchTab('logs', this)">Access Log</button>
+    </div>
+
+    <main>
+        <div class="autosave-bar">
+            <div class="autosave-indicator">
+                <span class="autosave-dot" id="autosave-dot"></span>
+                <span id="autosave-status">Auto-Saved Locally</span>
+            </div>
+            <label class="autosave-option" title="Automatically download a JSON backup file every time the registry or access log updates">
+                <input type="checkbox" id="auto-download-toggle" onchange="toggleAutoDownload(this.checked)">
+                <span>Auto-Download Backup File</span>
+            </label>
+        </div>
+
+        <div id="nfc-warning" class="alert-banner"></div>
+
+        <!-- SCAN MODE -->
+        <div id="panel-scan" class="panel active">
+            <h2>Credential Verification</h2>
+            <p class="desc">Tap an NFC wristband or keycard to verify against the authorized registry.</p>
+
+            <div id="scan-box" class="scan-box">
+                <div id="status-icon" class="status-icon">📡</div>
+                <div id="status-title" class="status-title">Ready to Scan</div>
+                <div id="status-detail" class="status-detail">Press button below to activate NFC reader</div>
+            </div>
+
+            <button id="scan-btn" class="btn" onclick="startScanMode()">Activate NFC Scanner</button>
+
+            <div id="manual-scan-section" class="section-divider">
+                <label for="sim-uid">Quick Tap / USB Reader / Manual UID Entry:</label>
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
+                    Works inside any built-in file viewer. Tap a registered wristband below, scan with a USB NFC reader, or enter a UID:
+                </p>
+                <div class="input-row">
+                    <input type="text" id="sim-uid" placeholder="e.g., 04:8c:12:c2:40:7d:84" onkeydown="if(event.key==='Enter'){ verifyTag(this.value); this.select(); }">
+                    <button class="btn btn-secondary" style="width: auto; padding: 0 20px;" onclick="verifyTag(document.getElementById('sim-uid').value)">Verify</button>
+                </div>
+                <div id="quick-tap-chips" class="quick-tap-chips"></div>
+            </div>
+        </div>
+
+        <!-- REGISTRY (PIN PROTECTED) -->
+        <div id="panel-reference" class="panel">
+            <div id="registry-locked-view" class="pin-lock-box">
+                <div class="pin-icon">🔒</div>
+                <h2>Admin Access Required</h2>
+                <p class="desc" style="margin-bottom: 8px;">Enter the 4-digit security PIN to manage authorized wristbands and keycards.</p>
+                <input type="password" id="pin-entry" class="pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="••••" onkeydown="if(event.key==='Enter') unlockRegistry()">
+                <button class="btn" style="max-width: 220px; margin: 0 auto;" onclick="unlockRegistry()">Unlock Registry</button>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 12px;">Default PIN: <strong>1234</strong></p>
+            </div>
+
+            <div id="registry-unlocked-view" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;">
+                    <h2>Authorized Tag Registry</h2>
+                    <button class="btn btn-outline" style="width: auto; padding: 5px 12px; font-size: 0.8rem;" onclick="lockRegistry()">🔒 Lock Registry</button>
+                </div>
+                <p class="desc">Enroll wristbands or keycards into the approved access list. Strictly read-only.</p>
+
+                <div class="form-group">
+                    <label for="tag-name">Guest / Label Name</label>
+                    <input type="text" id="tag-name" placeholder="e.g., Villa 402 - Wristband 1" onkeydown="if(event.key==='Enter') saveTag()">
+                </div>
+
+                <div class="form-group">
+                    <label for="tag-uid">Tag Serial Number (UID)</label>
+                    <div class="input-row">
+                        <input type="text" id="tag-uid" placeholder="Tap 'Scan Tag' or type/scan USB UID" onkeydown="if(event.key==='Enter') saveTag()">
+                        <button class="btn btn-secondary" style="width: auto; white-space: nowrap; padding: 0 16px;" onclick="scanForEnrollment()">Scan Tag</button>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="saveTag()">Save to Reference List</button>
+
+                <div class="section-divider">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                        <strong style="font-size: 0.95rem;">Registered Credentials</strong>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn btn-outline" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" onclick="exportJSON()">Export Backup</button>
+                            <button class="btn btn-outline" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" onclick="document.getElementById('import-file').click()">Import Backup</button>
+                            <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importJSON(event)">
+                        </div>
+                    </div>
+                    <div id="tag-list"></div>
+                </div>
+
+                <div class="section-divider">
+                    <label for="new-pin-input">Change 4-Digit Registry Admin PIN</label>
+                    <div class="input-row" style="margin-bottom: 14px;">
+                        <input type="password" id="new-pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="New 4-digit PIN" onkeydown="if(event.key==='Enter') updateAdminPin()">
+                        <button class="btn btn-outline" style="width: auto; white-space: nowrap; padding: 0 16px;" onclick="updateAdminPin()">Update PIN</button>
+                    </div>
+
+                    <label for="new-startup-pass-input">Change Full-Page Startup Passcode</label>
+                    <div class="input-row">
+                        <input type="password" id="new-startup-pass-input" placeholder="New startup passcode" onkeydown="if(event.key==='Enter') updateStartupPasscode()">
+                        <button class="btn btn-outline" style="width: auto; white-space: nowrap; padding: 0 16px;" onclick="updateStartupPasscode()">Update Passcode</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACCESS LOG -->
+        <div id="panel-logs" class="panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <h2>Security Access Log</h2>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <button class="btn btn-outline" style="width: auto; padding: 5px 10px; font-size: 0.8rem;" onclick="exportLogsCSV()">Export CSV</button>
+                    <button id="clear-logs-btn" class="delete-btn" onclick="handleClearLogs(this)">Clear Log</button>
+                </div>
+            </div>
+            <p class="desc">Timestamped history of all granted and denied scan attempts (auto-saved).</p>
+            <div id="log-list"></div>
+        </div>
+    </main>
+
+    <footer id="footer-brand">
+        Marriott Vacation Club &bull; Read-Only UID Verification
+    </footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<!-- Embedded State Snapshot (Updated automatically when Save HTML is clicked) -->
+<script id="embedded-state" type="application/json">null</script>
+
+<script>
+    const resortThemes = {
+        classic: {
+            subtitle: "Vacation Club • Classic",
+            footer: "Marriott Vacation Club • Read-Only UID Verification",
+            primary: "#8C1D40",
+            primaryHover: "#6E1531",
+            dark: "#1C1C1C",
+            accent: "#B4975A",
+            bg: "#F4F4F6",
+            scanBg: "#FDFBF7"
+        },
+        oceanwatch: {
+            subtitle: "OceanWatch • Myrtle Beach, SC",
+            footer: "Marriott's OceanWatch Villas at Grande Dunes • Access Control",
+            primary: "#006D77",
+            primaryHover: "#00535B",
+            dark: "#0B2E33",
+            accent: "#E29578",
+            bg: "#EDF6F9",
+            scanBg: "#F3FAFA"
+        },
+        koolina: {
+            subtitle: "Ko Olina Beach Club • Oʻahu, HI",
+            footer: "Marriott's Ko Olina Beach Club • Access Control",
+            primary: "#1B6B5A",
+            primaryHover: "#134E41",
+            dark: "#102A24",
+            accent: "#E09F3E",
+            bg: "#F2F7F5",
+            scanBg: "#FCF9F2"
+        },
+        aruba: {
+            subtitle: "Aruba Ocean Club • Palm Beach",
+            footer: "Marriott's Aruba Ocean Club • Access Control",
+            primary: "#0077B6",
+            primaryHover: "#005A8D",
+            dark: "#03045E",
+            accent: "#00B4D8",
+            bg: "#F0F8FF",
+            scanBg: "#F2FBFF"
+        },
+        timberlodge: {
+            subtitle: "Timber Lodge • Lake Tahoe, CA",
+            footer: "Marriott's Timber Lodge • Alpine Access Control",
+            primary: "#2D5A27",
+            primaryHover: "#1F401B",
+            dark: "#1E261D",
+            accent: "#C8963E",
+            bg: "#F3F5F2",
+            scanBg: "#FAF8F3"
+        },
+        cypress: {
+            subtitle: "Cypress Harbour • Orlando, FL",
+            footer: "Marriott's Cypress Harbour Villas • Access Control",
+            primary: "#B5651D",
+            primaryHover: "#8F4E14",
+            dark: "#261C15",
+            accent: "#52B788",
+            bg: "#F8F5F1",
+            scanBg: "#F4FAF6"
+        }
+    };
+
+    const defaultTags = [
+        { uid: "04:8c:12:c2:40:7d:84", name: "OceanWatch Wristband (Sample)" }
+    ];
+
+    let authorizedTags = [];
+    let accessLogs = [];
+    let adminPin = "1234";
+    let startupPasscode = "marriott";
+    let isRegistryUnlocked = false;
+    let activeReader = null;
+    let isScanning = false;
+    let nfcUnavailableReason = '';
+    let currentMode = 'scan';
+    let soundEnabled = true;
+    let autoDownloadBackup = false;
+    let audioCtx = null;
+    let toastTimer = null;
+
+    function getEmbeddedState() {
+        try {
+            const el = document.getElementById('embedded-state');
+            if (el && el.textContent.trim() !== 'null') {
+                return JSON.parse(el.textContent);
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function safeGetStorage(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function updateAutoSaveStatus(label) {
+        const statusEl = document.getElementById('autosave-status');
+        const dotEl = document.getElementById('autosave-dot');
+        if (!statusEl) return;
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        statusEl.textContent = `${label} (${timeStr})`;
+        dotEl.style.backgroundColor = 'var(--success-green)';
+    }
+
+    function persistAllState(triggerAutoBackup = true) {
+        try {
+            localStorage.setItem('marriott_nfc_tags', JSON.stringify(authorizedTags));
+            localStorage.setItem('marriott_nfc_logs', JSON.stringify(accessLogs));
+            localStorage.setItem('marriott_nfc_pin', adminPin);
+            localStorage.setItem('marriott_nfc_startup_pass', startupPasscode);
+            updateAutoSaveStatus("Registry & Logs Auto-Saved");
+        } catch (e) {
+            const statusEl = document.getElementById('autosave-status');
+            const dotEl = document.getElementById('autosave-dot');
+            if (statusEl) statusEl.textContent = "Viewer Memory Active (Use Save HTML to Keep Changes)";
+            if (dotEl) dotEl.style.backgroundColor = "var(--theme-accent)";
+        }
+
+        if (triggerAutoBackup && autoDownloadBackup) {
+            exportJSON(true);
+        }
+    }
+
+    function toggleAutoDownload(enabled) {
+        autoDownloadBackup = enabled;
+        try {
+            localStorage.setItem('marriott_nfc_autodownload', enabled ? '1' : '0');
+        } catch (e) {}
+        if (enabled) {
+            showToast("Auto-download backup enabled for registry & log changes.", "success");
+            exportJSON(true);
+        } else {
+            showToast("Auto-download backup disabled.");
+        }
+    }
+
+    function applyResortTheme(resortKey, silent = false) {
+        const theme = resortThemes[resortKey] || resortThemes.classic;
+        const root = document.documentElement;
+
+        root.style.setProperty('--theme-primary', theme.primary);
+        root.style.setProperty('--theme-primary-hover', theme.primaryHover);
+        root.style.setProperty('--theme-dark', theme.dark);
+        root.style.setProperty('--theme-accent', theme.accent);
+        root.style.setProperty('--theme-bg', theme.bg);
+        root.style.setProperty('--theme-scan-bg', theme.scanBg);
+
+        document.getElementById('resort-subtitle').textContent = theme.subtitle;
+        document.getElementById('lock-resort-label').textContent = theme.subtitle;
+        document.getElementById('footer-brand').textContent = theme.footer;
+        document.getElementById('resort-selector').value = resortKey;
+
+        try {
+            localStorage.setItem('marriott_nfc_theme', resortKey);
+        } catch (e) {}
+
+        if (!silent) {
+            showToast("Theme set to " + theme.subtitle);
+        }
+    }
+
+    function showToast(message, type = "info") {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast show' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3800);
+    }
+
+    /* Full-Page Startup Lock Screen Logic */
+    function unlockStartupScreen() {
+        const inputEl = document.getElementById('startup-passcode-input');
+        const errEl = document.getElementById('startup-lock-error');
+        const entered = inputEl.value.trim().toLowerCase();
+
+        if (entered === startupPasscode.toLowerCase()) {
+            errEl.textContent = '';
+            inputEl.value = '';
+            document.getElementById('startup-lock-overlay').style.display = 'none';
+            document.getElementById('app-shell').style.display = 'flex';
+            playTone('granted');
+        } else {
+            errEl.textContent = 'Incorrect passcode. Please try again.';
+            inputEl.value = '';
+            inputEl.focus();
+            playTone('denied');
+        }
+    }
+
+    function lockStartupScreen() {
+        lockRegistry();
+        document.getElementById('app-shell').style.display = 'none';
+        document.getElementById('startup-lock-overlay').style.display = 'flex';
+        document.getElementById('startup-lock-error').textContent = '';
+        setTimeout(() => {
+            const inputEl = document.getElementById('startup-passcode-input');
+            if (inputEl) inputEl.focus();
+        }, 50);
+    }
+
+    function updateStartupPasscode() {
+        const newPass = document.getElementById('new-startup-pass-input').value.trim();
+        if (newPass.length < 4) {
+            showToast("Startup passcode must be at least 4 characters.", "error");
+            return;
+        }
+        startupPasscode = newPass;
+        document.getElementById('new-startup-pass-input').value = '';
+        persistAllState(true);
+        showToast("Startup passcode updated and saved.", "success");
+    }
+
+    function getNFCUnavailableReason() {
+        if (!window.isSecureContext) {
+            return "Web NFC requires a secure context. Open this page over HTTPS or from a browser-trusted local origin.";
+        }
+        if (!('NDEFReader' in window)) {
+            return "Web NFC isn't available in this HTML viewer. Try opening the file in Chrome and reload the page.";
+        }
+        return '';
+    }
+
+    function checkEnvironment() {
+        const warnEl = document.getElementById('nfc-warning');
+        nfcUnavailableReason = getNFCUnavailableReason();
+        if (nfcUnavailableReason) {
+            warnEl.style.display = 'block';
+            warnEl.textContent = nfcUnavailableReason;
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const embedded = getEmbeddedState();
+
+        const storedTags = safeGetStorage('marriott_nfc_tags', null);
+        const storedLogs = safeGetStorage('marriott_nfc_logs', null);
+
+        authorizedTags = storedTags !== null ? storedTags : (embedded && Array.isArray(embedded.tags) ? embedded.tags : defaultTags);
+        accessLogs = storedLogs !== null ? storedLogs : (embedded && Array.isArray(embedded.logs) ? embedded.logs : []);
+
+        let savedTheme = 'classic';
+        try {
+            savedTheme = localStorage.getItem('marriott_nfc_theme') || (embedded && embedded.theme) || 'classic';
+            adminPin = localStorage.getItem('marriott_nfc_pin') || (embedded && embedded.pin) || '1234';
+            startupPasscode = localStorage.getItem('marriott_nfc_startup_pass') || (embedded && embedded.startupPasscode) || 'marriott';
+            autoDownloadBackup = localStorage.getItem('marriott_nfc_autodownload') === '1';
+        } catch (e) {}
+
+        document.getElementById('auto-download-toggle').checked = autoDownloadBackup;
+        applyResortTheme(savedTheme, true);
+        persistAllState(false);
+        checkEnvironment();
+
+        renderTagList();
+        renderQuickTapChips();
+        renderLogs();
+
+        setTimeout(() => {
+            const passInput = document.getElementById('startup-passcode-input');
+            if (passInput) passInput.focus();
+        }, 100);
+    });
+
+    window.addEventListener('beforeunload', () => persistAllState(false));
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') persistAllState(false);
+    });
+
+    function switchTab(tab, btnEl) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+
+        btnEl.classList.add('active');
+        document.getElementById('panel-' + tab).classList.add('active');
+        currentMode = tab === 'reference' && isRegistryUnlocked ? 'enroll' : 'scan';
+
+        if (tab === 'reference' && !isRegistryUnlocked) {
+            setTimeout(() => {
+                const pinInput = document.getElementById('pin-entry');
+                if (pinInput) pinInput.focus();
+            }, 50);
+        }
+    }
+
+    function normalizeUID(uid) {
+        if (uid == null) return '';
+        const cleaned = String(uid).trim().toLowerCase().replace(/[:\s-]/g, '');
+        if (!/^(?:[a-f0-9]{8}|[a-f0-9]{14}|[a-f0-9]{20})$/.test(cleaned)) return '';
+        return cleaned.match(/.{2}/g).join(':');
+    }
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        document.getElementById('sound-label').textContent = soundEnabled ? 'Audio On' : 'Muted';
+    }
+
+    function playTone(type) {
+        if (!soundEnabled) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'granted') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, now);
+                osc.frequency.setValueAtTime(880, now + 0.12);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            } else {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.setValueAtTime(130, now + 0.18);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        } catch (e) {}
+    }
+
+    function activateFallbackScannerUI(reasonMessage) {
+        const box = document.getElementById('scan-box');
+        box.className = 'scan-box scanning';
+        document.getElementById('status-icon').textContent = '⌨️';
+        document.getElementById('status-title').textContent = 'Quick-Tap / USB Reader Ready';
+        document.getElementById('status-title').style.color = 'var(--theme-dark)';
+        document.getElementById('status-detail').textContent = reasonMessage;
+        document.getElementById('scan-btn').textContent = 'Scanner Ready (Tap a Tag Below or Enter UID)';
+
+        const input = document.getElementById('sim-uid');
+        if (input) {
+            input.focus();
+            input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast(reasonMessage, "info");
+    }
+
+    async function initNFC() {
+        nfcUnavailableReason = getNFCUnavailableReason();
+        if (nfcUnavailableReason) {
+            return false;
+        }
+        if (isScanning && activeReader) {
+            return true;
+        }
+        try {
+            const reader = new NDEFReader();
+            await reader.scan();
+
+            reader.onreading = event => {
+                if (!event.serialNumber) {
+                    showToast("Tag detected, but hardware serial number was hidden.", "error");
+                    return;
+                }
+                const serial = normalizeUID(event.serialNumber);
+                if (currentMode === 'enroll' && isRegistryUnlocked) {
+                    document.getElementById('tag-uid').value = serial;
+                    playTone('granted');
+                    showToast("Captured UID: " + serial, "success");
+                } else {
+                    verifyTag(serial);
+                }
+            };
+
+            reader.onreadingerror = () => {
+                playTone('denied');
+                showToast("Read error — hold wristband steady against NFC antenna.", "error");
+            };
+
+            activeReader = reader;
+            isScanning = true;
+            nfcUnavailableReason = '';
+            return true;
+        } catch (error) {
+            activeReader = null;
+            isScanning = false;
+            nfcUnavailableReason = error && error.message
+                ? `${error.name || 'NFC error'}: ${error.message}`
+                : String(error);
+            return false;
+        }
+    }
+
+    async function startScanMode() {
+        currentMode = 'scan';
+        if (!audioCtx && soundEnabled) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+        }
+
+        const started = await initNFC();
+        if (started) {
+            const box = document.getElementById('scan-box');
+            box.className = 'scan-box scanning';
+            document.getElementById('status-icon').textContent = '📲';
+            document.getElementById('status-title').textContent = 'Listening for NFC Tag...';
+            document.getElementById('status-title').style.color = 'var(--theme-dark)';
+            document.getElementById('status-detail').textContent = 'Hold wristband to back of device';
+            document.getElementById('scan-btn').textContent = 'Scanner Active (Tap to Reset View)';
+        } else {
+            activateFallbackScannerUI(nfcUnavailableReason || "NFC scan did not start. Check Chrome's NFC permission and try again.");
+        }
+    }
+
+    async function scanForEnrollment() {
+        if (!isRegistryUnlocked) return;
+        currentMode = 'enroll';
+        const started = await initNFC();
+        if (started) {
+            document.getElementById('tag-uid').value = '';
+            document.getElementById('tag-uid').placeholder = "Tap wristband to phone now...";
+            showToast("Scanner active — tap wristband to capture UID.");
+        } else {
+            const uidInput = document.getElementById('tag-uid');
+            uidInput.focus();
+            showToast(nfcUnavailableReason || "NFC scan did not start. Check Chrome's NFC permission and try again.", "error");
+        }
+    }
+
+    function verifyTag(rawUid) {
+        const uid = normalizeUID(rawUid);
+        if (!uid) {
+            showToast("Enter or scan a valid UID first.", "error");
+            return;
+        }
+
+        const simInput = document.getElementById('sim-uid');
+        if (simInput) simInput.value = uid;
+
+        const match = authorizedTags.find(t => normalizeUID(t.uid) === uid);
+        const box = document.getElementById('scan-box');
+        const icon = document.getElementById('status-icon');
+        const title = document.getElementById('status-title');
+        const detail = document.getElementById('status-detail');
+
+        const timestamp = new Date().toLocaleString([], {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+
+        if (match) {
+            box.className = 'scan-box valid';
+            icon.textContent = '✅';
+            title.textContent = 'ACCESS GRANTED';
+            title.style.color = 'var(--success-green)';
+            detail.textContent = `${match.name} (${uid})`;
+            playTone('granted');
+            addLog(true, match.name, uid, timestamp);
+        } else {
+            box.className = 'scan-box invalid';
+            icon.textContent = '⛔';
+            title.textContent = 'ACCESS DENIED';
+            title.style.color = 'var(--danger-red)';
+            detail.textContent = `Unrecognized UID: ${uid}`;
+            playTone('denied');
+            addLog(false, 'Unknown Credential', uid, timestamp);
+        }
+    }
+
+    function renderQuickTapChips() {
+        const container = document.getElementById('quick-tap-chips');
+        if (!container) return;
+
+        container.replaceChildren();
+        authorizedTags.forEach(tag => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'chip-btn';
+            button.textContent = `📲 Tap: ${tag.name}`;
+            button.addEventListener('click', () => verifyTag(tag.uid));
+            container.appendChild(button);
+        });
+
+        const testDenyChip = document.createElement('button');
+        testDenyChip.type = 'button';
+        testDenyChip.className = 'chip-btn deny-chip';
+        testDenyChip.textContent = '⛔ Test Unregistered Tag';
+        testDenyChip.addEventListener('click', () => verifyTag('04:ff:99:11:22:33:44'));
+        container.appendChild(testDenyChip);
+    }
+
+    function addLog(granted, name, uid, timestamp) {
+        accessLogs.unshift({ granted, name, uid, timestamp });
+        if (accessLogs.length > 250) accessLogs.pop();
+        persistAllState(true);
+        renderLogs();
+    }
+
+    function handleClearLogs(btn) {
+        if (accessLogs.length === 0) return;
+        if (!isRegistryUnlocked) {
+            showToast("Unlock the Registry tab with Admin PIN first to clear logs.", "error");
+            return;
+        }
+
+        if (!btn.dataset.confirm) {
+            btn.dataset.confirm = "true";
+            btn.textContent = "Confirm Clear?";
+            btn.classList.add('confirming');
+            setTimeout(() => {
+                delete btn.dataset.confirm;
+                btn.textContent = "Clear Log";
+                btn.classList.remove('confirming');
+            }, 3000);
+            return;
+        }
+
+        delete btn.dataset.confirm;
+        btn.textContent = "Clear Log";
+        btn.classList.remove('confirming');
+        accessLogs = [];
+        persistAllState(true);
+        renderLogs();
+        showToast("Access log cleared.", "success");
+    }
+
+    function renderLogs() {
+        const logEl = document.getElementById('log-list');
+        if (accessLogs.length === 0) {
+            logEl.innerHTML = '<p style="color:#888; font-size:0.9rem;">No scan events recorded yet.</p>';
+            return;
+        }
+
+        logEl.innerHTML = accessLogs.map(log => `
+            <div class="list-item ${log.granted ? 'log-granted' : 'log-denied'}">
+                <div class="item-info">
+                    <strong>${log.granted ? '✅ GRANTED' : '⛔ DENIED'} &mdash; ${escapeHTML(log.name)}</strong>
+                    <span>UID: ${escapeHTML(log.uid)} &bull; ${escapeHTML(log.timestamp)}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function saveTag() {
+        if (!isRegistryUnlocked) return;
+        const name = document.getElementById('tag-name').value.trim();
+        const uid = normalizeUID(document.getElementById('tag-uid').value);
+
+        if (!name || !uid) {
+            showToast("Please enter both a label name and a tag serial number.", "error");
+            return;
+        }
+
+        const existingIndex = authorizedTags.findIndex(t => normalizeUID(t.uid) === uid);
+        if (existingIndex > -1) {
+            authorizedTags[existingIndex].name = name;
+            showToast("Updated & auto-saved: " + name, "success");
+        } else {
+            authorizedTags.push({ uid, name });
+            showToast("Added & auto-saved: " + name, "success");
+        }
+
+        persistAllState(true);
+        document.getElementById('tag-name').value = '';
+        document.getElementById('tag-uid').value = '';
+        renderTagList();
+        renderQuickTapChips();
+    }
+
+    function deleteTag(index) {
+        if (!isRegistryUnlocked) return;
+        const removed = authorizedTags.splice(index, 1)[0];
+        persistAllState(true);
+        renderTagList();
+        renderQuickTapChips();
+        if (removed) showToast("Removed & auto-saved: " + removed.name);
+    }
+
+    function renderTagList() {
+        const listEl = document.getElementById('tag-list');
+        if (authorizedTags.length === 0) {
+            listEl.innerHTML = '<p style="color:#888; font-size:0.9rem;">No authorized tags registered.</p>';
+            return;
+        }
+
+        listEl.innerHTML = authorizedTags.map((tag, idx) => `
+            <div class="list-item">
+                <div class="item-info">
+                    <strong>${escapeHTML(tag.name)}</strong>
+                    <span>UID: ${escapeHTML(tag.uid)}</span>
+                </div>
+                <button class="delete-btn" onclick="deleteTag(${idx})">Remove</button>
+            </div>
+        `).join('');
+    }
+
+    function unlockRegistry() {
+        const entered = document.getElementById('pin-entry').value.trim();
+        if (entered === adminPin) {
+            isRegistryUnlocked = true;
+            document.getElementById('pin-entry').value = '';
+            document.getElementById('registry-locked-view').style.display = 'none';
+            document.getElementById('registry-unlocked-view').style.display = 'block';
+            document.getElementById('tab-btn-reference').textContent = '🔓 Registry';
+            currentMode = 'enroll';
+            playTone('granted');
+            showToast("Registry unlocked.", "success");
+        } else {
+            playTone('denied');
+            document.getElementById('pin-entry').value = '';
+            document.getElementById('pin-entry').focus();
+            showToast("Incorrect PIN.", "error");
+        }
+    }
+
+    function lockRegistry() {
+        isRegistryUnlocked = false;
+        currentMode = 'scan';
+        document.getElementById('registry-unlocked-view').style.display = 'none';
+        document.getElementById('registry-locked-view').style.display = 'block';
+        document.getElementById('tab-btn-reference').textContent = '🔒 Registry';
+        showToast("Registry locked.");
+    }
+
+    function updateAdminPin() {
+        const newPin = document.getElementById('new-pin-input').value.trim();
+        if (!/^\d{4}$/.test(newPin)) {
+            showToast("Please enter exactly 4 digits (0-9).", "error");
+            return;
+        }
+        adminPin = newPin;
+        document.getElementById('new-pin-input').value = '';
+        persistAllState(true);
+        showToast("Admin PIN updated and saved.", "success");
+    }
+
+    function downloadHTML() {
+        try {
+            const wasUnlocked = isRegistryUnlocked;
+            if (wasUnlocked) {
+                document.getElementById('registry-unlocked-view').style.display = 'none';
+                document.getElementById('registry-locked-view').style.display = 'block';
+                document.getElementById('tab-btn-reference').textContent = '🔒 Registry';
+            }
+
+            // Ensure downloaded file always starts on the full-page lock screen
+            const overlay = document.getElementById('startup-lock-overlay');
+            const appShell = document.getElementById('app-shell');
+            const wasAppOpen = appShell && appShell.style.display !== 'none';
+            if (overlay && appShell) {
+                overlay.style.display = 'flex';
+                appShell.style.display = 'none';
+            }
+
+            const stateEl = document.getElementById('embedded-state');
+            if (stateEl) {
+                stateEl.textContent = JSON.stringify({
+                    tags: authorizedTags,
+                    logs: accessLogs,
+                    theme: document.getElementById('resort-selector').value,
+                    pin: adminPin,
+                    startupPasscode: startupPasscode
+                }).replace(/</g, '\\u003c');
+            }
+
+            const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+            if (wasAppOpen && overlay && appShell) {
+                overlay.style.display = 'none';
+                appShell.style.display = 'flex';
+            }
+            if (wasUnlocked) {
+                document.getElementById('registry-locked-view').style.display = 'none';
+                document.getElementById('registry-unlocked-view').style.display = 'block';
+                document.getElementById('tab-btn-reference').textContent = '🔓 Registry';
+            }
+
+            const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.href = url;
+            downloadAnchor.download = "marriott_nfc_access.html";
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast("Saved HTML with startup lock, registry & logs.", "success");
+        } catch (e) {
+            showToast("Download failed: " + e.message, "error");
+        }
+    }
+
+    function exportJSON(silent = false) {
+        try {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                resort: document.getElementById('resort-selector').value,
+                registry: authorizedTags,
+                accessLogs: accessLogs
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.href = url;
+            downloadAnchor.download = "marriott_nfc_backup.json";
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            if (!silent) showToast("Exported full registry & log backup.", "success");
+        } catch (e) {
+            if (!silent) showToast("Export failed: " + e.message, "error");
+        }
+    }
+
+    function importJSON(event) {
+        if (!isRegistryUnlocked) return;
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (Array.isArray(imported)) {
+                    authorizedTags = imported
+                        .filter(item => item && item.uid && item.name)
+                        .map(item => ({ uid: normalizeUID(item.uid), name: String(item.name).trim() }))
+                        .filter(tag => tag.uid && tag.name);
+                } else if (imported && typeof imported === 'object') {
+                    if (Array.isArray(imported.registry)) {
+                        authorizedTags = imported.registry
+                            .filter(item => item && item.uid && item.name)
+                            .map(item => ({ uid: normalizeUID(item.uid), name: String(item.name).trim() }))
+                            .filter(tag => tag.uid && tag.name);
+                    }
+                    if (Array.isArray(imported.accessLogs)) {
+                        accessLogs = imported.accessLogs;
+                    }
+                } else {
+                    showToast("Invalid backup JSON format.", "error");
+                    event.target.value = '';
+                    return;
+                }
+
+                persistAllState(false);
+                renderTagList();
+                renderQuickTapChips();
+                renderLogs();
+                showToast(`Imported ${authorizedTags.length} tags and ${accessLogs.length} log entries.`, "success");
+            } catch (err) {
+                showToast("Error reading JSON: " + err.message, "error");
+            }
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    function exportLogsCSV() {
+        if (accessLogs.length === 0) {
+            showToast("No log entries to export.", "error");
+            return;
+        }
+        const rows = [["Status", "Name", "UID", "Timestamp"]];
+        accessLogs.forEach(l => {
+            rows.push([
+                l.granted ? "GRANTED" : "DENIED",
+                `"${String(l.name).replace(/"/g, '""')}"`,
+                l.uid,
+                `"${String(l.timestamp).replace(/"/g, '""')}"`
+            ]);
+        });
+        const csvContent = rows.map(r => r.join(",")).join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "marriott_nfc_access_logs.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Exported access logs to CSV.", "success");
+    }
+
+    function escapeHTML(str) {
+        return String(str).replace(/[&<>'"]/g, tag => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+        }[tag]));
+    }
+</script>
+</body>
+</html>
+
+
