@@ -249,6 +249,69 @@
             padding: 0 16px;
         }
 
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .stat-card {
+            min-width: 0;
+            padding: 12px 8px;
+            text-align: center;
+            background: var(--card-bg);
+            border: 1px solid #E5E5E8;
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            display: block;
+            color: var(--theme-primary);
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            display: block;
+            margin-top: 2px;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .filter-row input,
+        .filter-row select {
+            min-width: 0;
+            flex: 1;
+        }
+
+        select.filter-select {
+            padding: 10px 12px;
+            border: 1px solid #CCCCCC;
+            border-radius: 6px;
+            background: #FFFFFF;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        .result-count {
+            margin-bottom: 10px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 420px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         /* Auto-Save Status Bar */
         .autosave-bar {
             display: flex;
@@ -491,7 +554,8 @@
         }
 
         input[type="text"],
-        input[type="password"] {
+        input[type="password"],
+        input[type="search"] {
             width: 100%;
             padding: 11px 12px;
             border: 1px solid #CCCCCC;
@@ -669,6 +733,13 @@
             </label>
         </div>
 
+        <section class="stats-grid" aria-label="Access activity summary">
+            <div class="stat-card"><span id="stat-credentials" class="stat-value">0</span><span class="stat-label">Credentials</span></div>
+            <div class="stat-card"><span id="stat-scans" class="stat-value">0</span><span class="stat-label">Scans</span></div>
+            <div class="stat-card"><span id="stat-granted" class="stat-value">0</span><span class="stat-label">Granted</span></div>
+            <div class="stat-card"><span id="stat-denied" class="stat-value">0</span><span class="stat-label">Denied</span></div>
+        </section>
+
         <div id="nfc-warning" class="alert-banner"></div>
 
         <!-- SCAN MODE -->
@@ -676,7 +747,7 @@
             <h2>Credential Verification</h2>
             <p class="desc">Tap an NFC wristband or keycard to verify against the authorized registry.</p>
 
-            <div id="scan-box" class="scan-box">
+            <div id="scan-box" class="scan-box" role="status" aria-live="polite" aria-atomic="true">
                 <div id="status-icon" class="status-icon">📡</div>
                 <div id="status-title" class="status-title">Ready to Scan</div>
                 <div id="status-detail" class="status-detail">Press button below to activate NFC reader</div>
@@ -739,6 +810,10 @@
                             <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importJSON(event)">
                         </div>
                     </div>
+                    <div class="filter-row">
+                        <input type="search" id="tag-search" placeholder="Search credentials by label or UID" aria-label="Search registered credentials" oninput="renderTagList()">
+                    </div>
+                    <div id="tag-result-count" class="result-count" aria-live="polite"></div>
                     <div id="tag-list"></div>
                 </div>
 
@@ -768,6 +843,15 @@
                 </div>
             </div>
             <p class="desc">Timestamped history of all granted and denied scan attempts (auto-saved).</p>
+            <div class="filter-row">
+                <input type="search" id="log-search" placeholder="Search name, UID, or time" aria-label="Search access logs" oninput="renderLogs()">
+                <select id="log-status-filter" class="filter-select" aria-label="Filter log outcome" onchange="renderLogs()">
+                    <option value="all">All outcomes</option>
+                    <option value="granted">Granted</option>
+                    <option value="denied">Denied</option>
+                </select>
+            </div>
+            <div id="log-result-count" class="result-count" aria-live="polite"></div>
             <div id="log-list"></div>
         </div>
     </main>
@@ -1315,12 +1399,26 @@
 
     function renderLogs() {
         const logEl = document.getElementById('log-list');
-        if (accessLogs.length === 0) {
-            logEl.innerHTML = '<p style="color:#888; font-size:0.9rem;">No scan events recorded yet.</p>';
+        const query = document.getElementById('log-search').value.trim().toLowerCase();
+        const outcome = document.getElementById('log-status-filter').value;
+        const filteredLogs = accessLogs.filter(log => {
+            const matchesOutcome = outcome === 'all' || (outcome === 'granted') === Boolean(log.granted);
+            const searchable = `${log.name} ${log.uid} ${log.timestamp}`.toLowerCase();
+            return matchesOutcome && searchable.includes(query);
+        });
+        document.getElementById('log-result-count').textContent =
+            `Showing ${filteredLogs.length} of ${accessLogs.length} events`;
+
+        if (accessLogs.length === 0 || filteredLogs.length === 0) {
+            const message = accessLogs.length === 0
+                ? 'No scan events recorded yet.'
+                : 'No events match these filters.';
+            logEl.innerHTML = `<p style="color:#888; font-size:0.9rem;">${message}</p>`;
+            renderDashboardStats();
             return;
         }
 
-        logEl.innerHTML = accessLogs.map(log => `
+        logEl.innerHTML = filteredLogs.map(log => `
             <div class="list-item ${log.granted ? 'log-granted' : 'log-denied'}">
                 <div class="item-info">
                     <strong>${log.granted ? '✅ GRANTED' : '⛔ DENIED'} &mdash; ${escapeHTML(log.name)}</strong>
@@ -1328,6 +1426,7 @@
                 </div>
             </div>
         `).join('');
+        renderDashboardStats();
     }
 
     function saveTag() {
@@ -1367,20 +1466,44 @@
 
     function renderTagList() {
         const listEl = document.getElementById('tag-list');
-        if (authorizedTags.length === 0) {
-            listEl.innerHTML = '<p style="color:#888; font-size:0.9rem;">No authorized tags registered.</p>';
+        const query = document.getElementById('tag-search').value.trim().toLowerCase();
+        const filteredTags = authorizedTags.filter(tag =>
+            `${tag.name} ${tag.uid}`.toLowerCase().includes(query)
+        );
+        document.getElementById('tag-result-count').textContent =
+            `Showing ${filteredTags.length} of ${authorizedTags.length} credentials`;
+
+        if (authorizedTags.length === 0 || filteredTags.length === 0) {
+            const message = authorizedTags.length === 0
+                ? 'No authorized tags registered.'
+                : 'No credentials match this search.';
+            listEl.innerHTML = `<p style="color:#888; font-size:0.9rem;">${message}</p>`;
+            renderDashboardStats();
             return;
         }
 
-        listEl.innerHTML = authorizedTags.map((tag, idx) => `
+        listEl.innerHTML = filteredTags.map(tag => `
             <div class="list-item">
                 <div class="item-info">
                     <strong>${escapeHTML(tag.name)}</strong>
                     <span>UID: ${escapeHTML(tag.uid)}</span>
                 </div>
-                <button class="delete-btn" onclick="deleteTag(${idx})">Remove</button>
+                <button class="delete-btn" onclick="deleteTagByUID('${tag.uid}')">Remove</button>
             </div>
         `).join('');
+        renderDashboardStats();
+    }
+
+    function renderDashboardStats() {
+        document.getElementById('stat-credentials').textContent = authorizedTags.length;
+        document.getElementById('stat-scans').textContent = accessLogs.length;
+        document.getElementById('stat-granted').textContent = accessLogs.filter(log => log.granted).length;
+        document.getElementById('stat-denied').textContent = accessLogs.filter(log => !log.granted).length;
+    }
+
+    function deleteTagByUID(uid) {
+        const index = authorizedTags.findIndex(tag => tag.uid === uid);
+        if (index !== -1) deleteTag(index);
     }
 
     function unlockRegistry() {
@@ -1506,32 +1629,53 @@
         if (!isRegistryUnlocked) return;
         const file = event.target.files[0];
         if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            showToast("Backup is too large (maximum 5 MB).", "error");
+            event.target.value = '';
+            return;
+        }
 
         const reader = new FileReader();
         reader.onload = function(e) {
             try {
                 const imported = JSON.parse(e.target.result);
-                if (Array.isArray(imported)) {
-                    authorizedTags = imported
-                        .filter(item => item && item.uid && item.name)
-                        .map(item => ({ uid: normalizeUID(item.uid), name: String(item.name).trim() }))
-                        .filter(tag => tag.uid && tag.name);
-                } else if (imported && typeof imported === 'object') {
-                    if (Array.isArray(imported.registry)) {
-                        authorizedTags = imported.registry
-                            .filter(item => item && item.uid && item.name)
-                            .map(item => ({ uid: normalizeUID(item.uid), name: String(item.name).trim() }))
-                            .filter(tag => tag.uid && tag.name);
-                    }
-                    if (Array.isArray(imported.accessLogs)) {
-                        accessLogs = imported.accessLogs;
-                    }
-                } else {
-                    showToast("Invalid backup JSON format.", "error");
-                    event.target.value = '';
-                    return;
+                const tagData = Array.isArray(imported) ? imported : imported && imported.registry;
+                const logData = Array.isArray(imported) ? null : imported && imported.accessLogs != null
+                    ? imported.accessLogs
+                    : null;
+                if (!Array.isArray(tagData) || (logData !== null && !Array.isArray(logData))) {
+                    throw new Error("Backup must contain a registry array and optional accessLogs array.");
                 }
 
+                const importedTags = tagData.map(item => {
+                    const uid = normalizeUID(item && item.uid);
+                    const name = item && typeof item.name === 'string' ? item.name.trim() : '';
+                    if (!uid || !name) throw new Error("Backup contains a credential with an invalid UID or label.");
+                    return { uid, name };
+                });
+                const seenUIDs = new Set();
+                for (const tag of importedTags) {
+                    if (seenUIDs.has(tag.uid)) throw new Error("Backup contains duplicate credential UIDs.");
+                    seenUIDs.add(tag.uid);
+                }
+                const importedLogs = logData === null ? accessLogs : logData.map(log => {
+                    if (!log || typeof log.granted !== 'boolean' ||
+                        typeof log.name !== 'string' || typeof log.uid !== 'string' ||
+                        typeof log.timestamp !== 'string') {
+                        throw new Error("Backup contains a malformed access log entry.");
+                    }
+                    const uid = normalizeUID(log.uid);
+                    if (!uid || !log.timestamp.trim()) throw new Error("Backup contains an invalid log UID or timestamp.");
+                    return {
+                        granted: log.granted,
+                        name: log.name,
+                        uid,
+                        timestamp: log.timestamp
+                    };
+                }).slice(0, 250);
+
+                authorizedTags = importedTags;
+                accessLogs = importedLogs;
                 persistAllState(false);
                 renderTagList();
                 renderQuickTapChips();
@@ -1541,6 +1685,10 @@
                 showToast("Error reading JSON: " + err.message, "error");
             }
             event.target.value = '';
+        };
+        reader.onerror = function() {
+            event.target.value = '';
+            showToast("Could not read the selected backup file.", "error");
         };
         reader.readAsText(file);
     }
@@ -1554,12 +1702,12 @@
         accessLogs.forEach(l => {
             rows.push([
                 l.granted ? "GRANTED" : "DENIED",
-                `"${String(l.name).replace(/"/g, '""')}"`,
+                l.name,
                 l.uid,
-                `"${String(l.timestamp).replace(/"/g, '""')}"`
+                l.timestamp
             ]);
         });
-        const csvContent = rows.map(r => r.join(",")).join("\n");
+        const csvContent = rows.map(row => row.map(csvEscape).join(",")).join("\n");
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -1570,6 +1718,12 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showToast("Exported access logs to CSV.", "success");
+    }
+
+    function csvEscape(value) {
+        let text = String(value);
+        if (/^\s*[=+\-@]/.test(text)) text = "'" + text;
+        return `"${text.replace(/"/g, '""')}"`;
     }
 
     function escapeHTML(str) {
