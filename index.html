@@ -19,6 +19,12 @@
             --danger-red: #C82333;
         }
 
+        body.dark-theme .reader-page-link {
+            background: #202634;
+            border-color: #465165;
+            color: var(--text-main);
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
@@ -878,6 +884,56 @@
             color: var(--danger-red);
         }
 
+        .reader-page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 42px;
+            padding: 8px 12px;
+            border: 1px solid #D5DAE3;
+            border-radius: 8px;
+            color: var(--theme-dark);
+            background: #FFFFFF;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .reader-mode .header-controls,
+        .reader-mode .tabs,
+        .reader-mode .autosave-bar,
+        .reader-mode .stats-grid,
+        .reader-mode #panel-reference,
+        .reader-mode #panel-logs,
+        .reader-mode #tab-btn-reference,
+        .reader-mode #tab-btn-reference + .tab-btn,
+        .reader-mode #reader-page-link,
+        .reader-mode #quick-tap-chips {
+            display: none !important;
+        }
+
+        .reader-mode main {
+            max-width: 760px;
+            margin-top: 28px;
+        }
+
+        .reader-mode .scan-box {
+            min-height: 300px;
+        }
+
+        .admin-mode #scan-btn,
+        .admin-mode #manual-scan-section {
+            display: none !important;
+        }
+
+        .admin-mode #admin-demo-warning {
+            display: block;
+        }
+
+        .reader-mode #reader-demo-notice {
+            display: block;
+        }
+
         .tabs {
             position: sticky;
             top: 0;
@@ -1250,6 +1306,14 @@
             <div class="stat-card"><span id="stat-denied" class="stat-value">0</span><span class="stat-label">Denied</span></div>
         </section>
 
+        <div id="admin-demo-warning" class="alert-banner" role="alert">
+            Demo only: this public, browser-based page has no real administrator authentication or shared server. Use only with test credentials.
+        </div>
+        <div id="reader-demo-notice" class="alert-banner">
+            Employee reader demonstration only. Keep paired with the admin console; this page does not unlock doors.
+        </div>
+        <div id="reader-alert" class="alert-banner" role="alert" aria-live="assertive"></div>
+
         <div id="nfc-warning" class="alert-banner"></div>
 
         <!-- SCAN MODE -->
@@ -1268,7 +1332,7 @@
             <details class="remote-link-panel">
                 <summary>Use this phone as a scanner with a computer display</summary>
                 <p style="font-size: 0.82rem; color: var(--text-muted); margin: 10px 0;">
-                    Open this same page on both devices. The computer holds the local registry and decides whether each scanned UID is authorized; the phone sends scans and shows the computer's result.
+                    Pair one reader at a time. The computer holds the local registry and decides whether each scanned UID is authorized; the phone sends scans and shows the computer's result. Admin status changes sync to the connected reader immediately.
                 </p>
                 <div class="form-group">
                     <label for="remote-device-role">This device is</label>
@@ -1277,6 +1341,7 @@
                         <option value="scanner">Phone scanner</option>
                     </select>
                 </div>
+                <a id="reader-page-link" class="reader-page-link" href="./reader.html">Open employee reader page</a>
 
                 <div id="remote-display-pair">
                     <label for="remote-offer-code">Pairing offer (send to phone)</label>
@@ -1316,7 +1381,7 @@
 
             <div id="manual-scan-section" class="section-divider">
                 <label for="sim-uid">Quick Tap / USB Reader / Manual UID Entry:</label>
-                <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
+                <p id="manual-scan-help" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
                     Works inside any built-in file viewer. Tap a registered wristband below, scan with a USB NFC reader, or enter a UID:
                 </p>
                 <div class="input-row">
@@ -1567,6 +1632,9 @@
     let remotePeerConnection = null;
     let remoteDataChannel = null;
     let remoteRole = 'display';
+    let appMode = 'all';
+    let readerRegistryReceived = false;
+    let readerCredentials = [];
     let currentMode = 'scan';
     let soundEnabled = true;
     let vibrationEnabled = false;
@@ -1744,6 +1812,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+        const requestedMode = new URLSearchParams(window.location.search).get('view');
+        appMode = ['admin', 'reader'].includes(requestedMode) ? requestedMode : 'all';
         const embedded = getEmbeddedState();
 
         const storedTags = safeGetStorage('marriott_nfc_tags', null);
@@ -1775,6 +1845,7 @@
         renderLogs();
         updateRemoteRole();
         updateThemeToggle();
+        applyAppMode();
 
         window.addEventListener('online', updateNetworkIndicator);
         window.addEventListener('offline', updateNetworkIndicator);
@@ -1788,10 +1859,12 @@
         });
         window.addEventListener('touchstart', refreshRegistrySession, { passive: true });
 
-        setTimeout(() => {
-            const passInput = document.getElementById('startup-passcode-input');
-            if (passInput) passInput.focus();
-        }, 100);
+        if (appMode !== 'reader') {
+            setTimeout(() => {
+                const passInput = document.getElementById('startup-passcode-input');
+                if (passInput) passInput.focus();
+            }, 100);
+        }
     });
 
     window.addEventListener('beforeunload', () => persistAllState(false));
@@ -1812,6 +1885,40 @@
                 const pinInput = document.getElementById('pin-entry');
                 if (pinInput) pinInput.focus();
             }, 50);
+        }
+    }
+
+    function applyAppMode() {
+        document.body.classList.toggle('admin-mode', appMode === 'admin');
+        document.body.classList.toggle('reader-mode', appMode === 'reader');
+        const shell = document.getElementById('app-shell');
+        const lockOverlay = document.getElementById('startup-lock-overlay');
+        if (appMode === 'reader') {
+            remoteRole = 'scanner';
+            document.getElementById('remote-device-role').value = 'scanner';
+            updateRemoteRole();
+            document.querySelector('.remote-link-panel').open = true;
+            document.querySelector('.brand-title').textContent = 'Employee Reader';
+            document.getElementById('resort-subtitle').textContent = 'Paired verification display · demo only';
+            document.getElementById('footer-brand').textContent = 'Employee reader demonstration · No physical access control';
+            document.getElementById('status-icon').textContent = '📲';
+            document.getElementById('status-title').textContent = 'Employee Reader';
+            document.getElementById('status-detail').textContent = 'Connect to the admin console before scanning.';
+            document.getElementById('manual-scan-help').textContent =
+                'If NFC scanning is unavailable, enter a UID or use a compatible USB reader. Decisions still come from the paired admin computer.';
+            shell.style.display = 'flex';
+            lockOverlay.style.display = 'none';
+            switchTab('scan', document.querySelectorAll('.tab-btn')[0]);
+        } else if (appMode === 'admin') {
+            remoteRole = 'display';
+            document.getElementById('remote-device-role').value = 'display';
+            updateRemoteRole();
+            document.querySelector('.remote-link-panel').open = true;
+            document.querySelector('.brand-title').textContent = 'Admin Console';
+            document.getElementById('resort-subtitle').textContent = 'Credential management · demo only';
+            document.getElementById('footer-brand').textContent = 'Administrator demonstration · Browser-local records · No physical access control';
+            document.getElementById('admin-demo-warning').textContent =
+                'Demo only: this public, browser-based page has no real administrator authentication or shared server. Use only with test credentials.';
         }
     }
 
@@ -1978,8 +2085,20 @@
 
     function attachRemoteDataChannel(channel) {
         remoteDataChannel = channel;
-        channel.onopen = () => setRemoteLinkStatus('Connected. Phone scans will appear on the computer display.', 'connected');
-        channel.onclose = () => setRemoteLinkStatus('Connection closed. Create a new pairing to reconnect.');
+        channel.onopen = () => {
+            if (remoteRole === 'display') {
+                setRemoteLinkStatus('Reader connected. Sending current credential status.', 'connected');
+                syncRegistryToReader();
+            } else {
+                setRemoteLinkStatus('Connected. Waiting for the admin registry snapshot.', 'connected');
+            }
+        };
+        channel.onclose = () => {
+            readerRegistryReceived = false;
+            readerCredentials = [];
+            setRemoteLinkStatus('Connection closed. Create a new pairing to reconnect.');
+            if (appMode === 'reader') showReaderAlert('Disconnected from admin. Reconnect before scanning.');
+        };
         channel.onerror = () => setRemoteLinkStatus('The peer connection reported a data-channel error.', 'error');
         channel.onmessage = event => {
             let message;
@@ -2002,6 +2121,25 @@
                 } else if (result) {
                     channel.send(JSON.stringify({ type: 'decision', ...result }));
                 }
+            } else if (remoteRole === 'scanner' && message.type === 'registry-sync') {
+                try {
+                    if (!Array.isArray(message.credentials)) throw new Error('Registry snapshot is malformed.');
+                    const credentials = message.credentials.map(normalizeTagRecord);
+                    validateUniqueTagUIDs(credentials);
+                    readerCredentials = credentials;
+                    readerRegistryReceived = true;
+                    const suspended = credentials.filter(tag => tag.active === false);
+                    if (appMode === 'reader' && suspended.length) {
+                        const names = suspended.slice(0, 3).map(tag => tag.name).join(', ');
+                        showReaderAlert(`Admin alert: ${suspended.length} credential${suspended.length === 1 ? '' : 's'} suspended${names ? ` — ${names}` : ''}${suspended.length > 3 ? ', and others' : ''}.`);
+                    } else if (appMode === 'reader') {
+                        dismissReaderAlert();
+                    }
+                    setRemoteLinkStatus(`Admin registry synced: ${credentials.length} credentials; ${suspended.length} suspended.`, 'connected');
+                } catch (error) {
+                    setRemoteLinkStatus(`Could not apply admin registry: ${error.message}`, 'error');
+                    if (appMode === 'reader') showReaderAlert('Could not load the admin registry. Ask the administrator to reconnect.');
+                }
             } else if (remoteRole === 'scanner' && message.type === 'decision') {
                 const uid = normalizeUID(message.uid);
                 if (!uid || typeof message.granted !== 'boolean' || typeof message.name !== 'string') {
@@ -2012,6 +2150,7 @@
                     granted: message.granted,
                     name: message.name,
                     uid,
+                    reason: typeof message.reason === 'string' ? message.reason : '',
                     timestamp: typeof message.timestamp === 'string' ? message.timestamp : ''
                 });
             } else if (remoteRole === 'scanner' && message.type === 'duplicate') {
@@ -2069,6 +2208,11 @@
 
     function sendScanToRemote(uid) {
         if (remoteRole !== 'scanner') return false;
+        if (appMode === 'reader' && !readerRegistryReceived) {
+            showReaderAlert('Waiting for the administrator to connect and send the current registry.');
+            showToast("The admin console is not connected yet.", "error");
+            return true;
+        }
         if (!remoteDataChannel || remoteDataChannel.readyState !== 'open') {
             setRemoteLinkStatus('Phone scanner is not connected to a computer display.', 'error');
             showToast("Connect to the computer display before scanning.", "error");
@@ -2086,6 +2230,35 @@
         document.getElementById('status-title').style.color = 'var(--theme-dark)';
         document.getElementById('status-detail').textContent = uid;
         return true;
+    }
+
+    function syncRegistryToReader() {
+        if (remoteRole !== 'display' || !remoteDataChannel || remoteDataChannel.readyState !== 'open') return;
+        const credentials = authorizedTags.map(tag => ({
+            uid: tag.uid,
+            name: tag.name,
+            type: tag.type || 'Wristband',
+            active: tag.active !== false,
+            expiresAt: tag.expiresAt || ''
+        }));
+        try {
+            remoteDataChannel.send(JSON.stringify({ type: 'registry-sync', credentials }));
+        } catch (error) {
+            setRemoteLinkStatus("Registry changed, but its update couldn't reach the reader. Reconnect the reader.", 'error');
+            showToast("Could not sync credential changes to the reader.", "error");
+        }
+    }
+
+    function showReaderAlert(message) {
+        const alert = document.getElementById('reader-alert');
+        alert.textContent = message;
+        alert.style.display = 'block';
+    }
+
+    function dismissReaderAlert() {
+        const alert = document.getElementById('reader-alert');
+        alert.textContent = '';
+        alert.style.display = 'none';
     }
 
     async function createRemoteOffer() {
@@ -2157,12 +2330,15 @@
         if (remotePeerConnection) remotePeerConnection.close();
         remotePeerConnection = null;
         remoteDataChannel = null;
+        readerRegistryReceived = false;
+        readerCredentials = [];
         document.getElementById('remote-device-role').disabled = false;
         document.getElementById('remote-offer-code').value = '';
         document.getElementById('remote-answer-code').value = '';
         document.getElementById('remote-offer-input').value = '';
         document.getElementById('remote-answer-output').value = '';
         updateRemoteRole();
+        if (appMode === 'reader') showReaderAlert('Disconnected from admin. Reconnect before scanning.');
         showToast("Device pairing disconnected.");
     }
 
@@ -2371,6 +2547,9 @@
             title.style.color = 'var(--danger-red)';
             detail.textContent = `${result.reason || 'Unrecognized UID'}: ${result.uid}`;
             playTone('denied');
+            if (appMode === 'reader' && /suspended|expired/i.test(result.reason || '')) {
+                showReaderAlert(`Admin alert: ${result.name} is ${result.reason.toLowerCase()}. Contact the administrator.`);
+            }
         }
         if (vibrationEnabled && navigator.vibrate) {
             navigator.vibrate(result.granted ? [70] : [120, 60, 120]);
@@ -2556,6 +2735,7 @@
         document.getElementById('tag-notes').value = '';
         renderTagList();
         renderQuickTapChips();
+        syncRegistryToReader();
     }
 
     function deleteTag(index) {
@@ -2574,6 +2754,7 @@
         persistAllState(true);
         renderTagList();
         renderQuickTapChips();
+        syncRegistryToReader();
         if (removed) showToast("Credential removed. You have 10 seconds to undo.");
     }
 
@@ -2590,6 +2771,7 @@
         persistAllState(true);
         renderTagList();
         renderQuickTapChips();
+        syncRegistryToReader();
         showToast("Credential restored.", "success");
     }
 
@@ -2601,6 +2783,7 @@
         persistAllState(true);
         renderTagList();
         renderQuickTapChips();
+        syncRegistryToReader();
         showToast(tag.active ? "Credential activated." : "Credential suspended.", "success");
     }
 
@@ -2874,6 +3057,7 @@
                 renderTagList();
                 renderQuickTapChips();
                 renderLogs();
+                syncRegistryToReader();
                 showToast(`Imported ${authorizedTags.length} tags and ${accessLogs.length} log entries.`, "success");
             } catch (err) {
                 showToast("Error reading JSON: " + err.message, "error");
@@ -2977,6 +3161,7 @@
                 persistAllState(false);
                 renderTagList();
                 renderQuickTapChips();
+                syncRegistryToReader();
                 showToast(`Imported ${imported.length} credentials; existing matching UIDs were updated.`, "success");
             } catch (error) {
                 showToast("CSV import failed: " + error.message, "error");
