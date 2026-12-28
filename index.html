@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Marriott Vacation Club NFC Access Control & Security</title>
+    <title>NFC Access Console · Independent Demonstration</title>
     <style>
         :root {
             --theme-primary: #8C1D40;
@@ -717,6 +717,442 @@
             font-size: 0.75rem;
             color: var(--text-muted);
         }
+
+        body {
+            --card-bg: #FFFFFF;
+            --text-main: #20242D;
+            --text-muted: #697386;
+            background:
+                radial-gradient(circle at 90% 0, rgba(180, 151, 90, 0.10), transparent 28rem),
+                #F3F5F8;
+            color: var(--text-main);
+            letter-spacing: 0.005em;
+        }
+
+        header {
+            position: relative;
+            padding: 20px clamp(18px, 4vw, 52px);
+            background: linear-gradient(115deg, #171D2A, #252C3B);
+            border-bottom: 3px solid var(--theme-accent);
+        }
+
+        .brand-logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+        }
+
+        .brand-title {
+            font-size: 1.08rem;
+            letter-spacing: 0.14em;
+        }
+
+        .brand-subtitle {
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+        }
+
+        .demo-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 4px 9px;
+            border: 1px solid rgba(255,255,255,0.24);
+            border-radius: 999px;
+            color: #F5D991;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .demo-badge::before {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #F5D991;
+            content: "";
+        }
+
+        .header-controls {
+            justify-content: flex-end;
+        }
+
+        .header-controls button,
+        .header-controls select {
+            min-height: 40px;
+            border-radius: 10px;
+        }
+
+        .network-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 10px;
+            border: 1px solid rgba(255,255,255,0.17);
+            border-radius: 999px;
+            color: #E7EAF0;
+            font-size: 0.76rem;
+            white-space: nowrap;
+        }
+
+        .network-indicator::before {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #48B87A;
+            content: "";
+        }
+
+        .network-indicator.offline::before {
+            background: #E6A33B;
+        }
+
+        .shortcut-hint {
+            width: 100%;
+            color: var(--text-muted);
+            font-size: 0.74rem;
+        }
+
+        .registry-filter-row,
+        .log-date-row {
+            align-items: center;
+        }
+
+        .registry-filter-row > *,
+        .log-date-row > * {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .log-date-row label {
+            flex: 0 0 auto;
+            margin: 0;
+            font-size: 0.75rem;
+        }
+
+        .uid-mask-option {
+            margin: 0 0 10px;
+        }
+
+        .log-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .log-pagination .btn {
+            width: auto;
+            min-width: 100px;
+            padding: 8px 12px;
+        }
+
+        .credential-meta {
+            margin-top: 6px;
+            color: var(--text-muted);
+            font-size: 0.76rem;
+        }
+
+        .credential-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .credential-action {
+            min-height: 36px;
+            padding: 6px 9px;
+            border: 1px solid #D5DAE3;
+            border-radius: 7px;
+            background: #FFFFFF;
+            color: var(--theme-dark);
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .credential-action.danger {
+            color: var(--danger-red);
+        }
+
+        .tabs {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            justify-content: center;
+            padding: 0 clamp(10px, 4vw, 52px);
+            border-bottom: 1px solid #E3E7ED;
+        }
+
+        .tab-btn {
+            max-width: 250px;
+            min-height: 54px;
+            border-bottom-width: 3px;
+        }
+
+        main {
+            max-width: 1120px;
+            margin: 28px auto;
+            padding: 0 clamp(14px, 3vw, 28px);
+        }
+
+        .autosave-bar,
+        .stat-card,
+        .panel {
+            border-color: #E4E8EF;
+            box-shadow: 0 8px 24px rgba(27, 39, 57, 0.045);
+        }
+
+        .autosave-bar {
+            min-height: 52px;
+            border-radius: 10px;
+            padding: 10px 16px;
+        }
+
+        .stats-grid {
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .stat-card {
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        .stat-value {
+            font-size: 1.55rem;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .panel {
+            padding: clamp(18px, 3vw, 30px);
+            border: 1px solid #E4E8EF;
+            border-radius: 14px;
+            box-shadow: 0 12px 32px rgba(27, 39, 57, 0.06);
+        }
+
+        h2 {
+            font-size: 1.28rem;
+            letter-spacing: -0.02em;
+        }
+
+        p.desc {
+            color: #707B8D;
+        }
+
+        .scan-box {
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            background: #FAFBFD;
+        }
+
+        .scan-box.valid,
+        .scan-box.invalid {
+            border-width: 2px;
+        }
+
+        .btn {
+            min-height: 46px;
+            border-radius: 9px;
+            box-shadow: 0 3px 8px rgba(20, 28, 43, 0.08);
+        }
+
+        .btn-outline {
+            box-shadow: none;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="search"],
+        input[type="date"],
+        input[type="number"],
+        select.filter-select,
+        textarea {
+            min-height: 44px;
+            border-color: #D5DAE3;
+            border-radius: 8px;
+            color: #20242D;
+            background-color: #FFFFFF;
+        }
+
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible,
+        button:focus-visible,
+        summary:focus-visible {
+            outline: 3px solid rgba(140, 29, 64, 0.32);
+            outline-offset: 2px;
+        }
+
+        .remote-link-panel,
+        .pin-lock-box {
+            border-color: #E4E8EF;
+            border-radius: 12px;
+            background: #F9FAFC;
+        }
+
+        .list-item {
+            border: 1px solid #E9ECF1;
+            border-left: 4px solid var(--theme-accent);
+            border-radius: 9px;
+            background: #FFFFFF;
+            padding: 14px;
+        }
+
+        footer {
+            padding: 24px 16px;
+        }
+
+        body.dark-theme {
+            --card-bg: #202634;
+            --text-main: #E9EDF4;
+            --text-muted: #AAB3C2;
+            --theme-bg: #141923;
+            background: #141923;
+            color: var(--text-main);
+        }
+
+        body.dark-theme .tabs,
+        body.dark-theme .panel,
+        body.dark-theme .autosave-bar,
+        body.dark-theme .stat-card,
+        body.dark-theme .list-item,
+        body.dark-theme .remote-link-panel,
+        body.dark-theme .pin-lock-box {
+            background: #202634;
+            border-color: #343D4D;
+            color: var(--text-main);
+        }
+
+        body.dark-theme .scan-box:not(.valid):not(.invalid),
+        body.dark-theme .remote-link-status {
+            background: #252D3B;
+            color: var(--text-muted);
+        }
+
+        body.dark-theme .scan-box.valid {
+            background: #173629;
+        }
+
+        body.dark-theme .scan-box.invalid {
+            background: #3B242B;
+        }
+
+        body.dark-theme h2,
+        body.dark-theme label,
+        body.dark-theme .item-info strong,
+        body.dark-theme .tab-btn {
+            color: var(--text-main);
+        }
+
+        body.dark-theme input,
+        body.dark-theme select,
+        body.dark-theme textarea {
+            background: #171D28;
+            border-color: #465165;
+            color: #F3F5F8;
+        }
+
+        body.dark-theme .list-item {
+            border-top-color: #343D4D;
+            border-right-color: #343D4D;
+            border-bottom-color: #343D4D;
+        }
+
+        body.dark-theme .tab-btn.active {
+            color: #F5D991;
+            background: #252D3B;
+            border-bottom-color: #F5D991;
+        }
+
+        body.kiosk-mode header .header-controls,
+        body.kiosk-mode .tabs,
+        body.kiosk-mode .autosave-bar,
+        body.kiosk-mode .remote-link-panel,
+        body.kiosk-mode #manual-scan-section,
+        body.kiosk-mode footer {
+            display: none;
+        }
+
+        @media (max-width: 680px) {
+            header {
+                align-items: flex-start;
+                padding: 16px;
+            }
+
+            .header-controls {
+                justify-content: flex-start;
+                width: 100%;
+            }
+
+            .network-indicator {
+                order: -1;
+            }
+
+            .panel {
+                border-radius: 12px;
+            }
+
+            .log-date-row {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr);
+            }
+
+            .registry-filter-row {
+                flex-direction: column;
+            }
+
+            .credential-actions {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+
+            #panel-logs,
+            #panel-logs * {
+                visibility: visible !important;
+            }
+
+            #panel-logs {
+                position: absolute;
+                inset: 0;
+                display: block !important;
+                width: 100%;
+                max-width: none;
+                box-shadow: none;
+            }
+
+            #panel-logs button,
+            #panel-logs .filter-row {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -753,6 +1189,7 @@
             <div>
                 <div class="brand-title">Marriott</div>
                 <div id="resort-subtitle" class="brand-subtitle">Vacation Club &bull; Classic</div>
+                <span class="demo-badge">Independent demo · no door control</span>
             </div>
         </div>
         <div class="header-controls">
@@ -764,6 +1201,13 @@
                 <option value="timberlodge">Grand Residence / Timber Lodge</option>
                 <option value="cypress">Cypress Harbour Orlando</option>
             </select>
+            <span id="network-indicator" class="network-indicator" role="status">Online</span>
+            <button id="theme-toggle" class="sound-toggle" onclick="toggleTheme()" title="Toggle light and dark display">
+                <span id="theme-icon">🌙</span> <span id="theme-label">Dark Mode</span>
+            </button>
+            <button id="kiosk-toggle" class="sound-toggle" onclick="toggleKioskMode()" title="Toggle focused full-screen display">
+                <span>⛶</span> <span>Display Mode</span>
+            </button>
             <button class="sound-toggle" onclick="downloadHTML()" title="Download standalone HTML file with embedded registry & logs">
                 <span>⬇️</span> <span>Save HTML</span>
             </button>
@@ -792,6 +1236,11 @@
                 <input type="checkbox" id="auto-download-toggle" onchange="toggleAutoDownload(this.checked)">
                 <span>Auto-Download Backup File</span>
             </label>
+            <label class="autosave-option" title="Vibrate the phone briefly after a scan result">
+                <input type="checkbox" id="vibration-toggle" onchange="toggleVibration(this.checked)">
+                <span>Haptic Feedback</span>
+            </label>
+            <span class="shortcut-hint">Shortcuts: Alt+1 Scan · Alt+2 Registry · Alt+3 Logs · Esc Lock</span>
         </div>
 
         <section class="stats-grid" aria-label="Access activity summary">
@@ -902,11 +1351,30 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="tag-type">Credential Type</label>
+                    <select id="tag-type" class="filter-select">
+                        <option value="Wristband">Wristband</option>
+                        <option value="Keycard">Keycard</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label for="tag-uid">Tag Serial Number (UID)</label>
                     <div class="input-row">
                         <input type="text" id="tag-uid" placeholder="Tap 'Scan Tag' or type/scan USB UID" onkeydown="if(event.key==='Enter') saveTag()">
                         <button class="btn btn-secondary" style="width: auto; white-space: nowrap; padding: 0 16px;" onclick="scanForEnrollment()">Scan Tag</button>
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tag-expiry">Expiration Date (optional)</label>
+                    <input type="date" id="tag-expiry">
+                </div>
+
+                <div class="form-group">
+                    <label for="tag-notes">Private Operator Notes (optional)</label>
+                    <textarea id="tag-notes" rows="2" maxlength="300" placeholder="Notes stored only in this browser"></textarea>
                 </div>
 
                 <button class="btn" onclick="saveTag()">Save to Reference List</button>
@@ -917,14 +1385,37 @@
                         <div style="display: flex; gap: 6px;">
                             <button class="btn btn-outline" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" onclick="exportJSON()">Export Backup</button>
                             <button class="btn btn-outline" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" onclick="document.getElementById('import-file').click()">Import Backup</button>
+                            <button class="btn btn-outline" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" onclick="exportCredentialCSV()">Export CSV</button>
+                            <button class="btn btn-outline" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" onclick="document.getElementById('import-csv-file').click()">Import CSV</button>
                             <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importJSON(event)">
+                            <input type="file" id="import-csv-file" accept=".csv,text/csv" style="display: none;" onchange="importCredentialCSV(event)">
                         </div>
                     </div>
                     <div class="filter-row">
                         <input type="search" id="tag-search" placeholder="Search credentials by label or UID" aria-label="Search registered credentials" oninput="renderTagList()">
                     </div>
+                    <div class="filter-row registry-filter-row">
+                        <select id="tag-type-filter" class="filter-select" aria-label="Filter by credential type" onchange="renderTagList()">
+                            <option value="all">All types</option>
+                            <option value="Wristband">Wristbands</option>
+                            <option value="Keycard">Keycards</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <select id="tag-status-filter" class="filter-select" aria-label="Filter by credential status" onchange="renderTagList()">
+                            <option value="all">All statuses</option>
+                            <option value="active">Active</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="expired">Expired</option>
+                        </select>
+                        <select id="tag-sort" class="filter-select" aria-label="Sort registered credentials" onchange="renderTagList()">
+                            <option value="name">Name A–Z</option>
+                            <option value="newest">Newest</option>
+                            <option value="expiry">Expiring soon</option>
+                        </select>
+                    </div>
                     <div id="tag-result-count" class="result-count" aria-live="polite"></div>
                     <div id="tag-list"></div>
+                    <button id="undo-delete-btn" class="btn btn-outline" style="display:none; margin-top:10px;" onclick="undoDeleteTag()">Undo last credential removal</button>
                 </div>
 
                 <div class="section-divider">
@@ -949,25 +1440,47 @@
                 <h2>Security Access Log</h2>
                 <div style="display: flex; gap: 6px; align-items: center;">
                     <button class="btn btn-outline" style="width: auto; padding: 5px 10px; font-size: 0.8rem;" onclick="exportLogsCSV()">Export CSV</button>
+                    <button class="btn btn-outline" style="width: auto; padding: 5px 10px; font-size: 0.8rem;" onclick="printAccessReport()">Print Report</button>
                     <button id="clear-logs-btn" class="delete-btn" onclick="handleClearLogs(this)">Clear Log</button>
                 </div>
             </div>
             <p class="desc">Timestamped history of all granted and denied scan attempts (auto-saved).</p>
             <div class="filter-row">
-                <input type="search" id="log-search" placeholder="Search name, UID, or time" aria-label="Search access logs" oninput="renderLogs()">
-                <select id="log-status-filter" class="filter-select" aria-label="Filter log outcome" onchange="renderLogs()">
+                <input type="search" id="log-search" placeholder="Search name, UID, or time" aria-label="Search access logs" oninput="updateLogFilters()">
+                <select id="log-status-filter" class="filter-select" aria-label="Filter log outcome" onchange="updateLogFilters()">
                     <option value="all">All outcomes</option>
                     <option value="granted">Granted</option>
                     <option value="denied">Denied</option>
                 </select>
             </div>
+            <div class="filter-row log-date-row">
+                <label for="log-date-from">From</label>
+                <input type="date" id="log-date-from" aria-label="Start date" onchange="updateLogFilters()">
+                <label for="log-date-to">To</label>
+                <input type="date" id="log-date-to" aria-label="End date" onchange="updateLogFilters()">
+                <label for="log-page-size">Rows</label>
+                <select id="log-page-size" class="filter-select" aria-label="Rows per page" onchange="renderLogs()">
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+            <label class="autosave-option uid-mask-option" title="Masks UIDs on screen and print. CSV exports retain complete UIDs.">
+                <input type="checkbox" id="mask-uids-toggle" checked onchange="renderLogs()">
+                <span>Mask UIDs on screen/print (CSV retains full UIDs)</span>
+            </label>
             <div id="log-result-count" class="result-count" aria-live="polite"></div>
             <div id="log-list"></div>
+            <div class="log-pagination">
+                <button class="btn btn-outline" onclick="changeLogPage(-1)">Previous</button>
+                <span id="log-page-indicator" aria-live="polite">Page 1 of 1</span>
+                <button class="btn btn-outline" onclick="changeLogPage(1)">Next</button>
+            </div>
         </div>
     </main>
 
     <footer id="footer-brand">
-        Marriott Vacation Club &bull; Read-Only UID Verification
+        Independent demonstration only &bull; Not affiliated with Marriott &bull; No physical access control
     </footer>
 </div>
 
@@ -1056,9 +1569,21 @@
     let remoteRole = 'display';
     let currentMode = 'scan';
     let soundEnabled = true;
+    let vibrationEnabled = false;
     let autoDownloadBackup = false;
     let audioCtx = null;
     let toastTimer = null;
+    let registrySessionTimer = null;
+    let pinFailedAttempts = 0;
+    let pinLockUntil = 0;
+    let lastScanUID = '';
+    let lastScanAt = 0;
+    let deletedCredential = null;
+    let deletedCredentialTimer = null;
+    let logCurrentPage = 1;
+    let lastLogFilterKey = '';
+    const registrySessionTimeoutMs = 5 * 60 * 1000;
+    const duplicateScanWindowMs = 1800;
 
     function getEmbeddedState() {
         try {
@@ -1133,7 +1658,8 @@
 
         document.getElementById('resort-subtitle').textContent = theme.subtitle;
         document.getElementById('lock-resort-label').textContent = theme.subtitle;
-        document.getElementById('footer-brand').textContent = theme.footer;
+        document.getElementById('footer-brand').textContent =
+            `${theme.footer} · Independent demo · Not affiliated with Marriott · No physical access control`;
         document.getElementById('resort-selector').value = resortKey;
 
         try {
@@ -1232,17 +1758,35 @@
             adminPin = localStorage.getItem('marriott_nfc_pin') || (embedded && embedded.pin) || '1234';
             startupPasscode = localStorage.getItem('marriott_nfc_startup_pass') || (embedded && embedded.startupPasscode) || 'marriott';
             autoDownloadBackup = localStorage.getItem('marriott_nfc_autodownload') === '1';
+            vibrationEnabled = localStorage.getItem('marriott_nfc_vibration') === '1';
+            pinLockUntil = Number(localStorage.getItem('marriott_nfc_pin_lock_until') || 0);
         } catch (e) {}
 
         document.getElementById('auto-download-toggle').checked = autoDownloadBackup;
+        document.getElementById('vibration-toggle').checked = vibrationEnabled;
+        document.body.classList.toggle('dark-theme', safeGetStorage('marriott_nfc_dark_mode', false) === true);
         applyResortTheme(savedTheme, true);
         persistAllState(false);
         checkEnvironment();
+        updateNetworkIndicator();
 
         renderTagList();
         renderQuickTapChips();
         renderLogs();
         updateRemoteRole();
+        updateThemeToggle();
+
+        window.addEventListener('online', updateNetworkIndicator);
+        window.addEventListener('offline', updateNetworkIndicator);
+        document.addEventListener('fullscreenchange', () => {
+            document.body.classList.toggle('kiosk-mode', Boolean(document.fullscreenElement));
+        });
+        window.addEventListener('pointerdown', refreshRegistrySession);
+        window.addEventListener('keydown', event => {
+            refreshRegistrySession();
+            handleKeyboardShortcuts(event);
+        });
+        window.addEventListener('touchstart', refreshRegistrySession, { passive: true });
 
         setTimeout(() => {
             const passInput = document.getElementById('startup-passcode-input');
@@ -1282,6 +1826,81 @@
         soundEnabled = !soundEnabled;
         document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
         document.getElementById('sound-label').textContent = soundEnabled ? 'Audio On' : 'Muted';
+    }
+
+    function toggleTheme() {
+        const enabled = document.body.classList.toggle('dark-theme');
+        try {
+            localStorage.setItem('marriott_nfc_dark_mode', JSON.stringify(enabled));
+        } catch (error) {
+            showToast("Theme preference could not be saved in this browser.", "error");
+        }
+        updateThemeToggle();
+    }
+
+    function updateThemeToggle() {
+        const dark = document.body.classList.contains('dark-theme');
+        document.getElementById('theme-icon').textContent = dark ? '☀️' : '🌙';
+        document.getElementById('theme-label').textContent = dark ? 'Light Mode' : 'Dark Mode';
+    }
+
+    function toggleKioskMode() {
+        if (!document.fullscreenElement) {
+            if (!document.documentElement.requestFullscreen) {
+                showToast("Full-screen display is not available in this browser.", "error");
+                return;
+            }
+            document.documentElement.requestFullscreen().catch(() => {
+                showToast("Full-screen permission was not granted.", "error");
+            });
+        } else {
+            document.exitFullscreen().catch(() => {
+                showToast("Could not exit full-screen display.", "error");
+            });
+        }
+    }
+
+    function updateNetworkIndicator() {
+        const indicator = document.getElementById('network-indicator');
+        if (!indicator) return;
+        const online = navigator.onLine;
+        indicator.textContent = online ? 'Online' : 'Offline · local only';
+        indicator.classList.toggle('offline', !online);
+    }
+
+    function toggleVibration(enabled) {
+        vibrationEnabled = enabled;
+        try {
+            localStorage.setItem('marriott_nfc_vibration', enabled ? '1' : '0');
+        } catch (error) {
+            showToast("Haptic preference could not be saved in this browser.", "error");
+        }
+        showToast(enabled ? "Haptic feedback enabled." : "Haptic feedback disabled.");
+    }
+
+    function handleKeyboardShortcuts(event) {
+        const target = event.target;
+        if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (event.altKey && ['1', '2', '3'].includes(event.key)) {
+            event.preventDefault();
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabNames = ['scan', 'reference', 'logs'];
+            const index = Number(event.key) - 1;
+            if (tabButtons[index]) switchTab(tabNames[index], tabButtons[index]);
+        } else if (event.key === 'Escape' && isRegistryUnlocked) {
+            lockRegistry();
+        }
+    }
+
+    function refreshRegistrySession() {
+        if (!isRegistryUnlocked) return;
+        clearTimeout(registrySessionTimer);
+        registrySessionTimer = setTimeout(() => {
+            if (isRegistryUnlocked) {
+                lockRegistry();
+                showToast("Registry locked after 5 minutes of inactivity.", "info");
+            }
+        }, registrySessionTimeoutMs);
     }
 
     function playTone(type) {
@@ -1378,7 +1997,11 @@
                     return;
                 }
                 const result = verifyTag(uid);
-                channel.send(JSON.stringify({ type: 'decision', ...result }));
+                if (result && result.ignored) {
+                    channel.send(JSON.stringify({ type: 'duplicate', uid }));
+                } else if (result) {
+                    channel.send(JSON.stringify({ type: 'decision', ...result }));
+                }
             } else if (remoteRole === 'scanner' && message.type === 'decision') {
                 const uid = normalizeUID(message.uid);
                 if (!uid || typeof message.granted !== 'boolean' || typeof message.name !== 'string') {
@@ -1391,6 +2014,8 @@
                     uid,
                     timestamp: typeof message.timestamp === 'string' ? message.timestamp : ''
                 });
+            } else if (remoteRole === 'scanner' && message.type === 'duplicate') {
+                showToast("Repeated scan ignored to prevent duplicate log entries.", "info");
             } else {
                 setRemoteLinkStatus('Received an unexpected message from the paired device.', 'error');
             }
@@ -1449,7 +2074,13 @@
             showToast("Connect to the computer display before scanning.", "error");
             return true;
         }
-        remoteDataChannel.send(JSON.stringify({ type: 'scan', uid }));
+        try {
+            remoteDataChannel.send(JSON.stringify({ type: 'scan', uid }));
+        } catch (error) {
+            setRemoteLinkStatus("Could not send scan to the computer. Reconnect and try again.", 'error');
+            showToast("Phone-to-computer connection failed during scan.", "error");
+            return true;
+        }
         document.getElementById('status-icon').textContent = '⏳';
         document.getElementById('status-title').textContent = 'Checking with computer...';
         document.getElementById('status-title').style.color = 'var(--theme-dark)';
@@ -1553,6 +2184,10 @@
                     return;
                 }
                 const serial = normalizeUID(event.serialNumber);
+                if (!serial) {
+                    showToast("Tag detected, but its UID format is not supported.", "error");
+                    return;
+                }
                 if (currentMode === 'enroll' && isRegistryUnlocked) {
                     document.getElementById('tag-uid').value = serial;
                     playTone('granted');
@@ -1622,6 +2257,64 @@
         }
     }
 
+    function getLocalDateKey(date = new Date()) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function isTagExpired(tag, today = getLocalDateKey()) {
+        return Boolean(tag.expiresAt && tag.expiresAt < today);
+    }
+
+    function normalizeTagRecord(item) {
+        if (!item || typeof item !== 'object') throw new Error("Backup contains an invalid credential.");
+        const uid = normalizeUID(item.uid);
+        const name = typeof item.name === 'string' ? item.name.trim() : '';
+        const rawType = typeof item.type === 'string' ? item.type.trim().toLowerCase() : '';
+        const type = rawType
+            ? ({ wristband: 'Wristband', keycard: 'Keycard', other: 'Other' })[rawType]
+            : 'Wristband';
+        const expiresAt = item.expiresAt == null ? '' : String(item.expiresAt);
+        if (!uid || !name) throw new Error("Credential needs a valid UID and name.");
+        if (!type) throw new Error("Credential type must be Wristband, Keycard, or Other.");
+        if (expiresAt && !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt)) {
+            throw new Error("Credential expiration date must use YYYY-MM-DD.");
+        }
+        if (expiresAt && getLocalDateKey(new Date(`${expiresAt}T00:00:00`)) !== expiresAt) {
+            throw new Error("Credential contains an invalid expiration date.");
+        }
+        return {
+            uid,
+            name,
+            type,
+            expiresAt,
+            active: item.active !== false,
+            notes: typeof item.notes === 'string' ? item.notes.slice(0, 300) : '',
+            createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString()
+        };
+    }
+
+    function normalizeLogRecord(log) {
+        if (!log || typeof log.granted !== 'boolean' ||
+            typeof log.name !== 'string' || typeof log.uid !== 'string' ||
+            typeof log.timestamp !== 'string') {
+            throw new Error("Backup contains a malformed access log entry.");
+        }
+        const uid = normalizeUID(log.uid);
+        if (!uid || Number.isNaN(new Date(log.timestamp).getTime())) {
+            throw new Error("Backup contains an invalid log UID or timestamp.");
+        }
+        return {
+            granted: log.granted,
+            name: log.name,
+            uid,
+            timestamp: log.timestamp,
+            reason: typeof log.reason === 'string' ? log.reason : ''
+        };
+    }
+
     function verifyTag(rawUid) {
         const uid = normalizeUID(rawUid);
         if (!uid) {
@@ -1631,26 +2324,31 @@
 
         const simInput = document.getElementById('sim-uid');
         if (simInput) simInput.value = uid;
+        const now = Date.now();
+        if (uid === lastScanUID && now - lastScanAt < duplicateScanWindowMs) {
+            showToast("Repeated scan ignored to prevent duplicate log entries.", "info");
+            return { ignored: true, uid };
+        }
+        lastScanUID = uid;
+        lastScanAt = now;
         if (sendScanToRemote(uid)) return null;
 
-        const match = authorizedTags.find(t => normalizeUID(t.uid) === uid);
-        const box = document.getElementById('scan-box');
-        const icon = document.getElementById('status-icon');
-        const title = document.getElementById('status-title');
-        const detail = document.getElementById('status-detail');
-
-        const timestamp = new Date().toLocaleString([], {
-            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
-        });
+        const candidate = authorizedTags.find(tag => normalizeUID(tag.uid) === uid);
+        const expired = candidate && isTagExpired(candidate);
+        const enabled = candidate && candidate.active !== false && !expired;
+        const reason = !candidate ? 'Unknown credential' : expired ? 'Expired credential' :
+            candidate.active === false ? 'Suspended credential' : '';
+        const timestamp = new Date().toISOString();
 
         const result = {
-            granted: Boolean(match),
-            name: match ? match.name : 'Unknown Credential',
+            granted: Boolean(enabled),
+            name: candidate ? candidate.name : 'Unknown Credential',
             uid,
-            timestamp
+            timestamp,
+            reason
         };
         showScanOutcome(result);
-        addLog(result.granted, result.name, result.uid, result.timestamp);
+        addLog(result.granted, result.name, result.uid, result.timestamp, result.reason);
         return result;
     }
 
@@ -1671,8 +2369,11 @@
             icon.textContent = '⛔';
             title.textContent = 'ACCESS DENIED';
             title.style.color = 'var(--danger-red)';
-            detail.textContent = `Unrecognized UID: ${result.uid}`;
+            detail.textContent = `${result.reason || 'Unrecognized UID'}: ${result.uid}`;
             playTone('denied');
+        }
+        if (vibrationEnabled && navigator.vibrate) {
+            navigator.vibrate(result.granted ? [70] : [120, 60, 120]);
         }
     }
 
@@ -1681,7 +2382,7 @@
         if (!container) return;
 
         container.replaceChildren();
-        authorizedTags.forEach(tag => {
+        authorizedTags.filter(tag => tag.active !== false && !isTagExpired(tag)).forEach(tag => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'chip-btn';
@@ -1698,9 +2399,9 @@
         container.appendChild(testDenyChip);
     }
 
-    function addLog(granted, name, uid, timestamp) {
-        accessLogs.unshift({ granted, name, uid, timestamp });
-        if (accessLogs.length > 250) accessLogs.pop();
+    function addLog(granted, name, uid, timestamp, reason = '') {
+        accessLogs.unshift({ granted, name, uid, timestamp, reason });
+        if (accessLogs.length > 2500) accessLogs.pop();
         persistAllState(true);
         renderLogs();
     }
@@ -1737,56 +2438,122 @@
         const logEl = document.getElementById('log-list');
         const query = document.getElementById('log-search').value.trim().toLowerCase();
         const outcome = document.getElementById('log-status-filter').value;
+        const dateFrom = document.getElementById('log-date-from').value;
+        const dateTo = document.getElementById('log-date-to').value;
+        const filterKey = `${query}|${outcome}|${dateFrom}|${dateTo}`;
+        if (filterKey !== lastLogFilterKey) {
+            logCurrentPage = 1;
+            lastLogFilterKey = filterKey;
+        }
+        const dateRangeInvalid = Boolean(dateFrom && dateTo && dateFrom > dateTo);
         const filteredLogs = accessLogs.filter(log => {
             const matchesOutcome = outcome === 'all' || (outcome === 'granted') === Boolean(log.granted);
-            const searchable = `${log.name} ${log.uid} ${log.timestamp}`.toLowerCase();
-            return matchesOutcome && searchable.includes(query);
+            const searchable = `${log.name} ${log.uid} ${log.timestamp} ${log.reason || ''}`.toLowerCase();
+            const parsedDate = new Date(log.timestamp);
+            const localDate = Number.isNaN(parsedDate.getTime()) ? '' : getLocalDateKey(parsedDate);
+            const matchesDate = (!dateFrom || (localDate && localDate >= dateFrom)) &&
+                (!dateTo || (localDate && localDate <= dateTo));
+            return !dateRangeInvalid && matchesOutcome && matchesDate && searchable.includes(query);
         });
-        document.getElementById('log-result-count').textContent =
-            `Showing ${filteredLogs.length} of ${accessLogs.length} events`;
+        const pageSize = Number(document.getElementById('log-page-size').value) || 25;
+        const pageCount = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
+        logCurrentPage = Math.min(logCurrentPage, pageCount);
+        const start = (logCurrentPage - 1) * pageSize;
+        const visibleLogs = filteredLogs.slice(start, start + pageSize);
+        document.getElementById('log-result-count').textContent = dateRangeInvalid
+            ? 'Start date must be on or before end date.'
+            : `Showing ${filteredLogs.length ? start + 1 : 0}–${Math.min(start + pageSize, filteredLogs.length)} of ${filteredLogs.length} matching events (${accessLogs.length} total)`;
+        document.getElementById('log-page-indicator').textContent = `Page ${logCurrentPage} of ${pageCount}`;
+        document.querySelectorAll('.log-pagination button')[0].disabled = logCurrentPage <= 1;
+        document.querySelectorAll('.log-pagination button')[1].disabled = logCurrentPage >= pageCount;
 
-        if (accessLogs.length === 0 || filteredLogs.length === 0) {
-            const message = accessLogs.length === 0
-                ? 'No scan events recorded yet.'
-                : 'No events match these filters.';
+        if (accessLogs.length === 0 || visibleLogs.length === 0) {
+            const message = accessLogs.length === 0 ? 'No scan events recorded yet.' :
+                dateRangeInvalid ? 'Choose a valid date range.' : 'No events match these filters.';
             logEl.innerHTML = `<p style="color:#888; font-size:0.9rem;">${message}</p>`;
             renderDashboardStats();
             return;
         }
 
-        logEl.innerHTML = filteredLogs.map(log => `
+        const maskUIDs = document.getElementById('mask-uids-toggle').checked;
+        logEl.innerHTML = visibleLogs.map(log => `
             <div class="list-item ${log.granted ? 'log-granted' : 'log-denied'}">
                 <div class="item-info">
-                    <strong>${log.granted ? '✅ GRANTED' : '⛔ DENIED'} &mdash; ${escapeHTML(log.name)}</strong>
-                    <span>UID: ${escapeHTML(log.uid)} &bull; ${escapeHTML(log.timestamp)}</span>
+                    <strong>${log.granted ? '✅ GRANTED' : '⛔ DENIED'} &mdash; ${escapeHTML(log.name)}${log.reason ? ` · ${escapeHTML(log.reason)}` : ''}</strong>
+                    <span>UID: ${escapeHTML(maskUIDs ? maskUID(log.uid) : log.uid)} &bull; ${escapeHTML(formatLogTimestamp(log.timestamp))}</span>
                 </div>
             </div>
         `).join('');
         renderDashboardStats();
     }
 
+    function updateLogFilters() {
+        logCurrentPage = 1;
+        renderLogs();
+    }
+
+    function changeLogPage(delta) {
+        logCurrentPage = Math.max(1, logCurrentPage + delta);
+        renderLogs();
+    }
+
+    function maskUID(uid) {
+        const parts = String(uid).split(':');
+        return parts.length > 2
+            ? `${parts.slice(0, -2).map(() => '••').join(':')}:${parts.slice(-2).join(':')}`
+            : '••••••••';
+    }
+
+    function formatLogTimestamp(timestamp) {
+        const date = new Date(timestamp);
+        return Number.isNaN(date.getTime()) ? String(timestamp) : date.toLocaleString();
+    }
+
+    function printAccessReport() {
+        window.print();
+    }
+
     function saveTag() {
         if (!isRegistryUnlocked) return;
         const name = document.getElementById('tag-name').value.trim();
         const uid = normalizeUID(document.getElementById('tag-uid').value);
+        const type = document.getElementById('tag-type').value;
+        const expiresAt = document.getElementById('tag-expiry').value;
+        const notes = document.getElementById('tag-notes').value.trim();
 
         if (!name || !uid) {
             showToast("Please enter both a label name and a tag serial number.", "error");
             return;
         }
+        if (!['Wristband', 'Keycard', 'Other'].includes(type)) {
+            showToast("Choose a valid credential type.", "error");
+            return;
+        }
 
         const existingIndex = authorizedTags.findIndex(t => normalizeUID(t.uid) === uid);
+        const existing = existingIndex > -1 ? authorizedTags[existingIndex] : null;
+        const record = {
+            uid,
+            name,
+            type,
+            expiresAt,
+            active: existing ? existing.active !== false : true,
+            notes,
+            createdAt: existing && existing.createdAt ? existing.createdAt : new Date().toISOString()
+        };
         if (existingIndex > -1) {
-            authorizedTags[existingIndex].name = name;
+            authorizedTags[existingIndex] = record;
             showToast("Updated & auto-saved: " + name, "success");
         } else {
-            authorizedTags.push({ uid, name });
+            authorizedTags.push(record);
             showToast("Added & auto-saved: " + name, "success");
         }
 
         persistAllState(true);
         document.getElementById('tag-name').value = '';
         document.getElementById('tag-uid').value = '';
+        document.getElementById('tag-expiry').value = '';
+        document.getElementById('tag-notes').value = '';
         renderTagList();
         renderQuickTapChips();
     }
@@ -1794,39 +2561,127 @@
     function deleteTag(index) {
         if (!isRegistryUnlocked) return;
         const removed = authorizedTags.splice(index, 1)[0];
+        if (removed) {
+            clearTimeout(deletedCredentialTimer);
+            deletedCredential = { tag: removed, index };
+            const undoButton = document.getElementById('undo-delete-btn');
+            undoButton.style.display = 'block';
+            deletedCredentialTimer = setTimeout(() => {
+                deletedCredential = null;
+                undoButton.style.display = 'none';
+            }, 10000);
+        }
         persistAllState(true);
         renderTagList();
         renderQuickTapChips();
-        if (removed) showToast("Removed & auto-saved: " + removed.name);
+        if (removed) showToast("Credential removed. You have 10 seconds to undo.");
+    }
+
+    function undoDeleteTag() {
+        if (!isRegistryUnlocked || !deletedCredential) return;
+        if (authorizedTags.some(tag => normalizeUID(tag.uid) === deletedCredential.tag.uid)) {
+            showToast("That UID is already registered; the removed credential was not restored.", "error");
+            return;
+        }
+        authorizedTags.splice(Math.min(deletedCredential.index, authorizedTags.length), 0, deletedCredential.tag);
+        clearTimeout(deletedCredentialTimer);
+        deletedCredential = null;
+        document.getElementById('undo-delete-btn').style.display = 'none';
+        persistAllState(true);
+        renderTagList();
+        renderQuickTapChips();
+        showToast("Credential restored.", "success");
+    }
+
+    function setCredentialActive(uid) {
+        if (!isRegistryUnlocked) return;
+        const tag = authorizedTags.find(item => normalizeUID(item.uid) === uid);
+        if (!tag) return;
+        tag.active = tag.active === false;
+        persistAllState(true);
+        renderTagList();
+        renderQuickTapChips();
+        showToast(tag.active ? "Credential activated." : "Credential suspended.", "success");
+    }
+
+    async function copyCredentialUID(uid) {
+        try {
+            await navigator.clipboard.writeText(uid);
+            showToast("Credential UID copied.", "success");
+        } catch (error) {
+            showToast("Could not copy UID. Select it from the credential details.", "error");
+        }
     }
 
     function renderTagList() {
         const listEl = document.getElementById('tag-list');
         const query = document.getElementById('tag-search').value.trim().toLowerCase();
-        const filteredTags = authorizedTags.filter(tag =>
-            `${tag.name} ${tag.uid}`.toLowerCase().includes(query)
-        );
+        const typeFilter = document.getElementById('tag-type-filter').value;
+        const statusFilter = document.getElementById('tag-status-filter').value;
+        const sort = document.getElementById('tag-sort').value;
+        const filteredTags = authorizedTags.filter(tag => {
+            const status = tag.active === false ? 'suspended' : isTagExpired(tag) ? 'expired' : 'active';
+            return `${tag.name} ${tag.uid} ${tag.notes || ''}`.toLowerCase().includes(query) &&
+                (typeFilter === 'all' || (tag.type || 'Wristband') === typeFilter) &&
+                (statusFilter === 'all' || status === statusFilter);
+        });
+        filteredTags.sort((a, b) => {
+            if (sort === 'newest') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+            if (sort === 'expiry') return (a.expiresAt || '9999-12-31').localeCompare(b.expiresAt || '9999-12-31');
+            return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        });
         document.getElementById('tag-result-count').textContent =
             `Showing ${filteredTags.length} of ${authorizedTags.length} credentials`;
 
+        listEl.replaceChildren();
         if (authorizedTags.length === 0 || filteredTags.length === 0) {
             const message = authorizedTags.length === 0
                 ? 'No authorized tags registered.'
                 : 'No credentials match this search.';
-            listEl.innerHTML = `<p style="color:#888; font-size:0.9rem;">${message}</p>`;
+            const emptyMessage = document.createElement('p');
+            emptyMessage.style.color = '#888';
+            emptyMessage.style.fontSize = '0.9rem';
+            emptyMessage.textContent = message;
+            listEl.appendChild(emptyMessage);
             renderDashboardStats();
             return;
         }
 
-        listEl.innerHTML = filteredTags.map(tag => `
-            <div class="list-item">
-                <div class="item-info">
-                    <strong>${escapeHTML(tag.name)}</strong>
-                    <span>UID: ${escapeHTML(tag.uid)}</span>
-                </div>
-                <button class="delete-btn" onclick="deleteTagByUID('${tag.uid}')">Remove</button>
-            </div>
-        `).join('');
+        filteredTags.forEach(tag => {
+            const status = tag.active === false ? 'Suspended' : isTagExpired(tag) ? 'Expired' : 'Active';
+            const row = document.createElement('div');
+            row.className = 'list-item';
+            const info = document.createElement('div');
+            info.className = 'item-info';
+            const name = document.createElement('strong');
+            name.textContent = tag.name;
+            const uid = document.createElement('span');
+            uid.textContent = `UID: ${tag.uid}`;
+            const meta = document.createElement('div');
+            meta.className = 'credential-meta';
+            meta.textContent = `${tag.type || 'Wristband'} · ${status}${tag.expiresAt ? ` · Expires ${tag.expiresAt}` : ''}${tag.notes ? ` · ${tag.notes}` : ''}`;
+            info.append(name, uid, meta);
+            const actions = document.createElement('div');
+            actions.className = 'credential-actions';
+            const copy = document.createElement('button');
+            copy.className = 'credential-action';
+            copy.textContent = 'Copy UID';
+            copy.setAttribute('aria-label', `Copy UID for ${tag.name}`);
+            copy.addEventListener('click', () => copyCredentialUID(tag.uid));
+            const toggle = document.createElement('button');
+            toggle.className = 'credential-action';
+            toggle.textContent = tag.active === false ? 'Activate' : 'Suspend';
+            toggle.setAttribute('aria-label', `${tag.active === false ? 'Activate' : 'Suspend'} ${tag.name}`);
+            toggle.addEventListener('click', () => setCredentialActive(tag.uid));
+            const remove = document.createElement('button');
+            remove.className = 'credential-action danger';
+            remove.textContent = 'Remove';
+            remove.setAttribute('aria-label', `Remove ${tag.name}`);
+            remove.addEventListener('click', () => deleteTagByUID(tag.uid));
+            actions.append(copy, toggle, remove);
+            row.append(info, actions);
+            listEl.appendChild(row);
+        });
         renderDashboardStats();
     }
 
@@ -1844,24 +2699,48 @@
 
     function unlockRegistry() {
         const entered = document.getElementById('pin-entry').value.trim();
+        if (pinLockUntil > Date.now()) {
+            const seconds = Math.ceil((pinLockUntil - Date.now()) / 1000);
+            document.getElementById('pin-entry').value = '';
+            showToast(`Registry sign-in is temporarily locked. Try again in ${seconds} seconds.`, "error");
+            return;
+        }
         if (entered === adminPin) {
+            pinFailedAttempts = 0;
+            pinLockUntil = 0;
+            try {
+                localStorage.removeItem('marriott_nfc_pin_lock_until');
+            } catch (error) {}
             isRegistryUnlocked = true;
             document.getElementById('pin-entry').value = '';
             document.getElementById('registry-locked-view').style.display = 'none';
             document.getElementById('registry-unlocked-view').style.display = 'block';
             document.getElementById('tab-btn-reference').textContent = '🔓 Registry';
             currentMode = 'enroll';
+            refreshRegistrySession();
             playTone('granted');
             showToast("Registry unlocked.", "success");
         } else {
+            pinFailedAttempts += 1;
             playTone('denied');
             document.getElementById('pin-entry').value = '';
             document.getElementById('pin-entry').focus();
-            showToast("Incorrect PIN.", "error");
+            if (pinFailedAttempts >= 5) {
+                pinFailedAttempts = 0;
+                pinLockUntil = Date.now() + 30000;
+                try {
+                    localStorage.setItem('marriott_nfc_pin_lock_until', String(pinLockUntil));
+                } catch (error) {}
+                showToast("Too many incorrect PIN attempts. Try again in 30 seconds.", "error");
+            } else {
+                showToast(`Incorrect PIN. ${5 - pinFailedAttempts} attempts remain before a short lockout.`, "error");
+            }
         }
     }
 
     function lockRegistry() {
+        clearTimeout(registrySessionTimer);
+        registrySessionTimer = null;
         isRegistryUnlocked = false;
         currentMode = 'scan';
         document.getElementById('registry-unlocked-view').style.display = 'none';
@@ -1983,32 +2862,11 @@
                     throw new Error("Backup must contain a registry array and optional accessLogs array.");
                 }
 
-                const importedTags = tagData.map(item => {
-                    const uid = normalizeUID(item && item.uid);
-                    const name = item && typeof item.name === 'string' ? item.name.trim() : '';
-                    if (!uid || !name) throw new Error("Backup contains a credential with an invalid UID or label.");
-                    return { uid, name };
-                });
-                const seenUIDs = new Set();
-                for (const tag of importedTags) {
-                    if (seenUIDs.has(tag.uid)) throw new Error("Backup contains duplicate credential UIDs.");
-                    seenUIDs.add(tag.uid);
-                }
-                const importedLogs = logData === null ? accessLogs : logData.map(log => {
-                    if (!log || typeof log.granted !== 'boolean' ||
-                        typeof log.name !== 'string' || typeof log.uid !== 'string' ||
-                        typeof log.timestamp !== 'string') {
-                        throw new Error("Backup contains a malformed access log entry.");
-                    }
-                    const uid = normalizeUID(log.uid);
-                    if (!uid || !log.timestamp.trim()) throw new Error("Backup contains an invalid log UID or timestamp.");
-                    return {
-                        granted: log.granted,
-                        name: log.name,
-                        uid,
-                        timestamp: log.timestamp
-                    };
-                }).slice(0, 250);
+                const importedTags = tagData.map(normalizeTagRecord);
+                validateUniqueTagUIDs(importedTags);
+                const importedLogs = logData === null
+                    ? accessLogs
+                    : logData.map(normalizeLogRecord).slice(0, 2500);
 
                 authorizedTags = importedTags;
                 accessLogs = importedLogs;
@@ -2029,31 +2887,140 @@
         reader.readAsText(file);
     }
 
+    function validateUniqueTagUIDs(tags) {
+        const seen = new Set();
+        for (const tag of tags) {
+            if (seen.has(tag.uid)) throw new Error("Backup contains duplicate credential UIDs.");
+            seen.add(tag.uid);
+        }
+    }
+
+    function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let quoted = false;
+        for (let index = 0; index < text.length; index += 1) {
+            const char = text[index];
+            if (quoted && char === '"' && text[index + 1] === '"') {
+                cell += '"';
+                index += 1;
+            } else if (char === '"') {
+                quoted = !quoted;
+            } else if (char === ',' && !quoted) {
+                row.push(cell);
+                cell = '';
+            } else if ((char === '\n' || char === '\r') && !quoted) {
+                if (char === '\r' && text[index + 1] === '\n') index += 1;
+                row.push(cell);
+                if (row.some(value => value.trim())) rows.push(row);
+                row = [];
+                cell = '';
+            } else {
+                cell += char;
+            }
+        }
+        if (quoted) throw new Error("CSV has an unterminated quoted field.");
+        row.push(cell);
+        if (row.some(value => value.trim())) rows.push(row);
+        return rows;
+    }
+
+    function exportCredentialCSV() {
+        const rows = [['name', 'uid', 'type', 'active', 'expiresAt', 'notes']];
+        authorizedTags.forEach(tag => rows.push([
+            tag.name,
+            tag.uid,
+            tag.type || 'Wristband',
+            tag.active === false ? 'false' : 'true',
+            tag.expiresAt || '',
+            tag.notes || ''
+        ]));
+        downloadCSV(rows, 'marriott_nfc_credentials.csv');
+    }
+
+    function importCredentialCSV(event) {
+        if (!isRegistryUnlocked) return;
+        const file = event.target.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            showToast("CSV is too large (maximum 5 MB).", "error");
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = e => {
+            try {
+                const rows = parseCSV(String(e.target.result));
+                if (rows.length < 2) throw new Error("CSV must include a header and at least one credential.");
+                const headers = rows[0].map(header => header.replace(/^\uFEFF/, '').trim().toLowerCase());
+                const nameIndex = headers.indexOf('name');
+                const uidIndex = headers.indexOf('uid');
+                if (nameIndex < 0 || uidIndex < 0) throw new Error("CSV requires name and uid columns.");
+                const imported = rows.slice(1).map(row => normalizeTagRecord({
+                    name: row[nameIndex],
+                    uid: row[uidIndex],
+                    type: headers.includes('type') ? row[headers.indexOf('type')] || 'Wristband' : 'Wristband',
+                    active: headers.includes('active')
+                        ? row[headers.indexOf('active')].trim().toLowerCase() !== 'false'
+                        : true,
+                    expiresAt: headers.includes('expiresat') ? row[headers.indexOf('expiresat')].trim() : '',
+                    notes: headers.includes('notes') ? row[headers.indexOf('notes')] : ''
+                }));
+                validateUniqueTagUIDs(imported);
+                const merged = new Map(authorizedTags.map(tag => [tag.uid, tag]));
+                imported.forEach(tag => {
+                    const existing = merged.get(tag.uid);
+                    merged.set(tag.uid, existing ? { ...existing, ...tag, createdAt: existing.createdAt } : tag);
+                });
+                authorizedTags = Array.from(merged.values());
+                persistAllState(false);
+                renderTagList();
+                renderQuickTapChips();
+                showToast(`Imported ${imported.length} credentials; existing matching UIDs were updated.`, "success");
+            } catch (error) {
+                showToast("CSV import failed: " + error.message, "error");
+            } finally {
+                event.target.value = '';
+            }
+        };
+        reader.onerror = () => {
+            event.target.value = '';
+            showToast("Could not read the selected CSV file.", "error");
+        };
+        reader.readAsText(file);
+    }
+
     function exportLogsCSV() {
         if (accessLogs.length === 0) {
             showToast("No log entries to export.", "error");
             return;
         }
-        const rows = [["Status", "Name", "UID", "Timestamp"]];
+        const rows = [["Status", "Name", "UID", "Timestamp", "Reason"]];
         accessLogs.forEach(l => {
             rows.push([
                 l.granted ? "GRANTED" : "DENIED",
                 l.name,
                 l.uid,
-                l.timestamp
+                formatLogTimestamp(l.timestamp),
+                l.reason || ''
             ]);
         });
+        downloadCSV(rows, "marriott_nfc_access_logs.csv");
+    }
+
+    function downloadCSV(rows, filename) {
         const csvContent = rows.map(row => row.map(csvEscape).join(",")).join("\n");
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "marriott_nfc_access_logs.csv";
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast("Exported access logs to CSV.", "success");
+        showToast("CSV export downloaded.", "success");
     }
 
     function csvEscape(value) {
