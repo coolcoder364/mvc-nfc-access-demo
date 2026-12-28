@@ -292,6 +292,7 @@
         }
 
         select.filter-select {
+            width: 100%;
             padding: 10px 12px;
             border: 1px solid #CCCCCC;
             border-radius: 6px;
@@ -304,6 +305,66 @@
             margin-bottom: 10px;
             color: var(--text-muted);
             font-size: 0.8rem;
+        }
+
+        .remote-link-panel {
+            margin: 18px 0;
+            padding: 14px;
+            border: 1px solid #E5E5E8;
+            border-radius: 8px;
+            background: #FAFAFC;
+        }
+
+        .remote-link-panel summary {
+            color: var(--theme-dark);
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .remote-link-panel textarea {
+            display: block;
+            width: 100%;
+            min-height: 92px;
+            margin: 6px 0 10px;
+            padding: 10px;
+            border: 1px solid #CCCCCC;
+            border-radius: 6px;
+            resize: vertical;
+            font-family: monospace;
+            font-size: 0.75rem;
+            overflow-wrap: anywhere;
+        }
+
+        .remote-pair-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 8px 0 14px;
+        }
+
+        .remote-pair-actions .btn {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .remote-link-status {
+            padding: 9px 10px;
+            border-radius: 6px;
+            background: #F0F0F3;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            overflow-wrap: anywhere;
+        }
+
+        .remote-link-status.connected {
+            background: #EBF7EE;
+            color: var(--success-green);
+            font-weight: 600;
+        }
+
+        .remote-link-status.error {
+            background: #FCEAEA;
+            color: var(--danger-red);
         }
 
         @media (max-width: 420px) {
@@ -755,6 +816,55 @@
 
             <button id="scan-btn" class="btn" onclick="startScanMode()">Activate NFC Scanner</button>
 
+            <details class="remote-link-panel">
+                <summary>Use this phone as a scanner with a computer display</summary>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin: 10px 0;">
+                    Open this same page on both devices. The computer holds the local registry and decides whether each scanned UID is authorized; the phone sends scans and shows the computer's result.
+                </p>
+                <div class="form-group">
+                    <label for="remote-device-role">This device is</label>
+                    <select id="remote-device-role" class="filter-select" onchange="updateRemoteRole()">
+                        <option value="display">Computer display (registry owner)</option>
+                        <option value="scanner">Phone scanner</option>
+                    </select>
+                </div>
+
+                <div id="remote-display-pair">
+                    <label for="remote-offer-code">Pairing offer (send to phone)</label>
+                    <textarea id="remote-offer-code" readonly aria-label="Pairing offer"></textarea>
+                    <div class="remote-pair-actions">
+                        <button class="btn btn-secondary" onclick="createRemoteOffer()">Create pairing offer</button>
+                        <button class="btn btn-outline" onclick="copyRemoteCode('remote-offer-code')">Copy offer</button>
+                    </div>
+                    <label for="remote-answer-code">Phone reply (paste here)</label>
+                    <textarea id="remote-answer-code" placeholder="Paste the phone's reply code here"></textarea>
+                    <div class="remote-pair-actions">
+                        <button class="btn" onclick="connectRemoteScanner()">Connect phone scanner</button>
+                    </div>
+                </div>
+
+                <div id="remote-scanner-pair" hidden>
+                    <label for="remote-offer-input">Computer offer (paste here)</label>
+                    <textarea id="remote-offer-input" placeholder="Paste the computer's offer code here"></textarea>
+                    <div class="remote-pair-actions">
+                        <button class="btn" onclick="createRemoteAnswer()">Create phone reply</button>
+                    </div>
+                    <label for="remote-answer-output">Phone reply (send to computer)</label>
+                    <textarea id="remote-answer-output" readonly aria-label="Phone reply code"></textarea>
+                    <div class="remote-pair-actions">
+                        <button class="btn btn-outline" onclick="copyRemoteCode('remote-answer-output')">Copy phone reply</button>
+                    </div>
+                </div>
+
+                <button class="delete-btn" onclick="disconnectRemoteDisplay()">Disconnect devices</button>
+                <div id="remote-link-status" class="remote-link-status" role="status" aria-live="polite">
+                    Not paired. Keep both pages open while pairing.
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; line-height: 1.4;">
+                    Pairing codes contain temporary network connection details; transfer them only through a channel you trust. Scans travel encrypted peer-to-peer and are not saved on a relay server. This tool only displays scan results; it does not unlock doors and is not a real access-control system.
+                </p>
+            </details>
+
             <div id="manual-scan-section" class="section-divider">
                 <label for="sim-uid">Quick Tap / USB Reader / Manual UID Entry:</label>
                 <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">
@@ -941,6 +1051,9 @@
     let activeReader = null;
     let isScanning = false;
     let nfcUnavailableReason = '';
+    let remotePeerConnection = null;
+    let remoteDataChannel = null;
+    let remoteRole = 'display';
     let currentMode = 'scan';
     let soundEnabled = true;
     let autoDownloadBackup = false;
@@ -1129,6 +1242,7 @@
         renderTagList();
         renderQuickTapChips();
         renderLogs();
+        updateRemoteRole();
 
         setTimeout(() => {
             const passInput = document.getElementById('startup-passcode-input');
@@ -1220,6 +1334,207 @@
         showToast(reasonMessage, "info");
     }
 
+    function updateRemoteRole() {
+        if (remotePeerConnection && remotePeerConnection.connectionState !== 'closed') {
+            document.getElementById('remote-device-role').value = remoteRole;
+            showToast("Disconnect the current pairing before changing this device's role.", "error");
+            return;
+        }
+        remoteRole = document.getElementById('remote-device-role').value;
+        document.getElementById('remote-display-pair').hidden = remoteRole !== 'display';
+        document.getElementById('remote-scanner-pair').hidden = remoteRole !== 'scanner';
+        setRemoteLinkStatus(
+            remoteRole === 'display'
+                ? "Display mode: create an offer, then paste the phone's reply."
+                : "Scanner mode: paste the computer's offer to create a reply.",
+            ''
+        );
+    }
+
+    function setRemoteLinkStatus(message, status = '') {
+        const statusEl = document.getElementById('remote-link-status');
+        statusEl.textContent = message;
+        statusEl.className = 'remote-link-status' + (status ? ` ${status}` : '');
+    }
+
+    function attachRemoteDataChannel(channel) {
+        remoteDataChannel = channel;
+        channel.onopen = () => setRemoteLinkStatus('Connected. Phone scans will appear on the computer display.', 'connected');
+        channel.onclose = () => setRemoteLinkStatus('Connection closed. Create a new pairing to reconnect.');
+        channel.onerror = () => setRemoteLinkStatus('The peer connection reported a data-channel error.', 'error');
+        channel.onmessage = event => {
+            let message;
+            try {
+                message = JSON.parse(event.data);
+            } catch {
+                setRemoteLinkStatus('Received an invalid message from the paired device.', 'error');
+                return;
+            }
+
+            if (remoteRole === 'display' && message.type === 'scan') {
+                const uid = normalizeUID(message.uid);
+                if (!uid) {
+                    setRemoteLinkStatus('Received a scan with an invalid UID.', 'error');
+                    return;
+                }
+                const result = verifyTag(uid);
+                channel.send(JSON.stringify({ type: 'decision', ...result }));
+            } else if (remoteRole === 'scanner' && message.type === 'decision') {
+                const uid = normalizeUID(message.uid);
+                if (!uid || typeof message.granted !== 'boolean' || typeof message.name !== 'string') {
+                    setRemoteLinkStatus('Received an invalid scan decision from the display.', 'error');
+                    return;
+                }
+                showScanOutcome({
+                    granted: message.granted,
+                    name: message.name,
+                    uid,
+                    timestamp: typeof message.timestamp === 'string' ? message.timestamp : ''
+                });
+            } else {
+                setRemoteLinkStatus('Received an unexpected message from the paired device.', 'error');
+            }
+        };
+    }
+
+    function createRemotePeerConnection(role) {
+        if (!('RTCPeerConnection' in window)) {
+            throw new Error('This browser does not support peer-to-peer WebRTC connections.');
+        }
+        if (remotePeerConnection) remotePeerConnection.close();
+        remoteDataChannel = null;
+        remoteRole = role;
+        document.getElementById('remote-device-role').value = role;
+        document.getElementById('remote-device-role').disabled = true;
+        remotePeerConnection = new RTCPeerConnection({
+            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        });
+        remotePeerConnection.onconnectionstatechange = () => {
+            const state = remotePeerConnection.connectionState;
+            if (state === 'failed') {
+                setRemoteLinkStatus('Peer connection failed. Check network access and create a fresh pairing.', 'error');
+            } else if (state === 'disconnected') {
+                setRemoteLinkStatus('Peer connection interrupted. Waiting for it to recover.');
+            } else if (state === 'connected' && remoteDataChannel && remoteDataChannel.readyState === 'open') {
+                setRemoteLinkStatus('Connected. Phone scans will appear on the computer display.', 'connected');
+            }
+        };
+        remotePeerConnection.ondatachannel = event => attachRemoteDataChannel(event.channel);
+        return remotePeerConnection;
+    }
+
+    function waitForIceGathering(peer) {
+        if (peer.iceGatheringState === 'complete') return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                peer.removeEventListener('icegatheringstatechange', onGatheringChange);
+                reject(new Error('Network pairing details took too long to collect. Try again on a stable connection.'));
+            }, 25000);
+            const onGatheringChange = () => {
+                if (peer.iceGatheringState === 'complete') {
+                    clearTimeout(timeout);
+                    peer.removeEventListener('icegatheringstatechange', onGatheringChange);
+                    resolve();
+                }
+            };
+            peer.addEventListener('icegatheringstatechange', onGatheringChange);
+            onGatheringChange();
+        });
+    }
+
+    function sendScanToRemote(uid) {
+        if (remoteRole !== 'scanner') return false;
+        if (!remoteDataChannel || remoteDataChannel.readyState !== 'open') {
+            setRemoteLinkStatus('Phone scanner is not connected to a computer display.', 'error');
+            showToast("Connect to the computer display before scanning.", "error");
+            return true;
+        }
+        remoteDataChannel.send(JSON.stringify({ type: 'scan', uid }));
+        document.getElementById('status-icon').textContent = '⏳';
+        document.getElementById('status-title').textContent = 'Checking with computer...';
+        document.getElementById('status-title').style.color = 'var(--theme-dark)';
+        document.getElementById('status-detail').textContent = uid;
+        return true;
+    }
+
+    async function createRemoteOffer() {
+        try {
+            const peer = createRemotePeerConnection('display');
+            attachRemoteDataChannel(peer.createDataChannel('nfc-scan-display'));
+            await peer.setLocalDescription(await peer.createOffer());
+            setRemoteLinkStatus('Gathering network details for the pairing offer...');
+            await waitForIceGathering(peer);
+            document.getElementById('remote-offer-code').value = JSON.stringify(peer.localDescription);
+            setRemoteLinkStatus('Offer ready. Copy it to the phone, create a reply there, then paste the reply below.');
+        } catch (error) {
+            setRemoteLinkStatus(error.message || String(error), 'error');
+            showToast("Could not create pairing offer.", "error");
+        }
+    }
+
+    async function createRemoteAnswer() {
+        try {
+            const offer = JSON.parse(document.getElementById('remote-offer-input').value);
+            if (!offer || offer.type !== 'offer' || typeof offer.sdp !== 'string') {
+                throw new Error('Paste a valid computer offer code first.');
+            }
+            const peer = createRemotePeerConnection('scanner');
+            await peer.setRemoteDescription(offer);
+            await peer.setLocalDescription(await peer.createAnswer());
+            setRemoteLinkStatus('Gathering network details for the phone reply...');
+            await waitForIceGathering(peer);
+            document.getElementById('remote-answer-output').value = JSON.stringify(peer.localDescription);
+            setRemoteLinkStatus('Reply ready. Copy it to the computer and connect there.');
+        } catch (error) {
+            setRemoteLinkStatus(error.message || String(error), 'error');
+            showToast("Could not create phone reply.", "error");
+        }
+    }
+
+    async function connectRemoteScanner() {
+        try {
+            const answer = JSON.parse(document.getElementById('remote-answer-code').value);
+            if (!answer || answer.type !== 'answer' || typeof answer.sdp !== 'string') {
+                throw new Error('Paste a valid phone reply code first.');
+            }
+            if (!remotePeerConnection || remoteRole !== 'display') {
+                throw new Error('Create a computer pairing offer before connecting.');
+            }
+            await remotePeerConnection.setRemoteDescription(answer);
+            setRemoteLinkStatus('Connecting to phone scanner...');
+        } catch (error) {
+            setRemoteLinkStatus(error.message || String(error), 'error');
+            showToast("Could not connect the phone scanner.", "error");
+        }
+    }
+
+    async function copyRemoteCode(elementId) {
+        const text = document.getElementById(elementId).value;
+        if (!text) {
+            showToast("Create the pairing code first.", "error");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast("Pairing code copied. Transfer it only through a channel you trust.", "success");
+        } catch (error) {
+            showToast("Clipboard access failed. Select and copy the pairing code manually.", "error");
+        }
+    }
+
+    function disconnectRemoteDisplay() {
+        if (remotePeerConnection) remotePeerConnection.close();
+        remotePeerConnection = null;
+        remoteDataChannel = null;
+        document.getElementById('remote-device-role').disabled = false;
+        document.getElementById('remote-offer-code').value = '';
+        document.getElementById('remote-answer-code').value = '';
+        document.getElementById('remote-offer-input').value = '';
+        document.getElementById('remote-answer-output').value = '';
+        updateRemoteRole();
+        showToast("Device pairing disconnected.");
+    }
+
     async function initNFC() {
         nfcUnavailableReason = getNFCUnavailableReason();
         if (nfcUnavailableReason) {
@@ -1242,6 +1557,12 @@
                     document.getElementById('tag-uid').value = serial;
                     playTone('granted');
                     showToast("Captured UID: " + serial, "success");
+                } else if (remoteRole === 'scanner') {
+                    if (!serial) {
+                        showToast("The NFC serial number format is not supported.", "error");
+                    } else {
+                        sendScanToRemote(serial);
+                    }
                 } else {
                     verifyTag(serial);
                 }
@@ -1305,11 +1626,12 @@
         const uid = normalizeUID(rawUid);
         if (!uid) {
             showToast("Enter or scan a valid UID first.", "error");
-            return;
+            return null;
         }
 
         const simInput = document.getElementById('sim-uid');
         if (simInput) simInput.value = uid;
+        if (sendScanToRemote(uid)) return null;
 
         const match = authorizedTags.find(t => normalizeUID(t.uid) === uid);
         const box = document.getElementById('scan-box');
@@ -1321,22 +1643,36 @@
             month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
         });
 
-        if (match) {
+        const result = {
+            granted: Boolean(match),
+            name: match ? match.name : 'Unknown Credential',
+            uid,
+            timestamp
+        };
+        showScanOutcome(result);
+        addLog(result.granted, result.name, result.uid, result.timestamp);
+        return result;
+    }
+
+    function showScanOutcome(result) {
+        const box = document.getElementById('scan-box');
+        const icon = document.getElementById('status-icon');
+        const title = document.getElementById('status-title');
+        const detail = document.getElementById('status-detail');
+        if (result.granted) {
             box.className = 'scan-box valid';
             icon.textContent = '✅';
             title.textContent = 'ACCESS GRANTED';
             title.style.color = 'var(--success-green)';
-            detail.textContent = `${match.name} (${uid})`;
+            detail.textContent = `${result.name} (${result.uid})`;
             playTone('granted');
-            addLog(true, match.name, uid, timestamp);
         } else {
             box.className = 'scan-box invalid';
             icon.textContent = '⛔';
             title.textContent = 'ACCESS DENIED';
             title.style.color = 'var(--danger-red)';
-            detail.textContent = `Unrecognized UID: ${uid}`;
+            detail.textContent = `Unrecognized UID: ${result.uid}`;
             playTone('denied');
-            addLog(false, 'Unknown Credential', uid, timestamp);
         }
     }
 
